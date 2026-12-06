@@ -11,6 +11,17 @@ const levels=[
 ];
 function say(el,msg,kind){el.textContent=msg;el.className='status'+(kind?' '+kind:'')}
 function noteLabel(points){return ['6','5−','5','5+','4−','4','4+','3−','3','3+','2−','2','2+','1−','1','1+'][Number(points)]||'—'}
+function mixedChoices(choices,level,station){
+ const result=Array.isArray(choices)?choices.slice():[];
+ if(result.length<2)return result;
+ const participant=window.TW.cloud.participantKey()||'session';
+ const key=[participant,courseId,level,station].join('|');
+ let seed=2166136261;
+ for(let i=0;i<key.length;i++)seed=Math.imul(seed^key.charCodeAt(i),16777619)>>>0;
+ const next=()=>{seed=(seed+0x6D2B79F5)>>>0;let x=seed;x=Math.imul(x^(x>>>15),x|1);x^=x+Math.imul(x^(x>>>7),x|61);return((x^(x>>>14))>>>0)/4294967296};
+ for(let i=result.length-1;i>0;i--){const j=Math.floor(next()*(i+1));[result[i],result[j]]=[result[j],result[i]]}
+ return result;
+}
 function renderLevels(){
  const root=$('levelCards');root.replaceChildren();
  levels.forEach(l=>{
@@ -52,7 +63,7 @@ async function loadChallenge(){
    const tag=document.createElement('span');tag.className='leveltag';tag.textContent='LEVEL 0'+level+' · '+(['Discover','Training','Challenge','Deep Dive','Boss Mission'][station])+' · '+q.xp+' XP';
    const h=document.createElement('h3');h.textContent=q.question;
    root.append(tag,h);
-   (q.choices||[]).forEach(choice=>{const b=document.createElement('button');b.className='quiet';b.style.margin='6px 6px 0 0';b.textContent=choice;b.onclick=async()=>{b.disabled=true;try{const result=await window.TW.api('logic/xpAnswer',{level,station,answer:choice,course:courseId});if(!result.correct){b.disabled=false;const m=document.createElement('p');m.className='bad';m.textContent='Noch nicht richtig. Lies die Frage und versuche es erneut.';root.append(m);return}const m=document.createElement('p');m.className='good';m.textContent=result.awarded?'+'+result.xp+' XP · '+(result.explanation||'Mission geschafft!'):'Diese Lernmission ist bereits in deinem Fortschritt gespeichert.';root.append(m);await refresh()}catch(e){b.disabled=false;say(status,e.message||'Die Mission konnte nicht gespeichert werden.','error')}};root.append(b)});
+   mixedChoices(q.choices,level,station).forEach(choice=>{const b=document.createElement('button');b.className='quiet';b.style.margin='6px 6px 0 0';b.textContent=choice;b.onclick=async()=>{b.disabled=true;try{const result=await window.TW.api('logic/xpAnswer',{level,station,answer:choice,course:courseId});if(!result.correct){b.disabled=false;const m=document.createElement('p');m.className='bad';m.textContent='Noch nicht richtig. Lies die Frage und versuche es erneut.';root.append(m);return}const m=document.createElement('p');m.className='good';m.textContent=result.awarded?'+'+result.xp+' XP · '+(result.explanation||'Mission geschafft!'):'Diese Lernmission ist bereits in deinem Fortschritt gespeichert.';root.append(m);await refresh()}catch(e){b.disabled=false;say(status,e.message||'Die Mission konnte nicht gespeichert werden.','error')}};root.append(b)});
    const hint=document.createElement('p');hint.className='muted';hint.textContent=station<3?'Kernpfad':'Wahlmission · freiwillige Vertiefung';root.append(hint);return;
   }
  }

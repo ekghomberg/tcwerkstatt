@@ -20,7 +20,7 @@ function mount({host,openStudent,refresh}){
  let courseId='',courseTitle='',rows=[],data={cart:[],base:null,baseAt:null},last='',storageOk=true;
  const root=el('div',null,'wp-material');host.replaceChildren(root);
  const heading=el('div',null,'grade-heading'),title=el('h2','Material & Einkauf');heading.append(title,btn('Materiallisten neu laden',refresh));root.append(heading);
- root.append(el('p','Dienstag, 08.12.2026: Materiallisten aktualisieren, vorhandene / fehlende Teile, Mengen und Maße ergänzen und die aktualisierte Liste bei Bedarf als Foto hochladen.','taskbox'));
+ root.append(el('p','Dienstag, 08.12.2026: Materiallisten aktualisieren, vorhandene / fehlende Teile, Mengen und Maße ergänzen und die aktualisierte Liste als Foto hochladen.','taskbox'));
  const info=el('p','','mat-muted'),summary=el('div',null,'mat-summary'),baseline=el('p','','mat-muted'),baseBtn=btn('Vergleichsstand jetzt speichern',()=>{if(!rows.length)return;if(data.base&&!confirm('Bisherigen Vergleichsstand ersetzen?'))return;capture();renderSource()});
  root.append(info,summary,baseline,baseBtn,el('h3','Materiallisten nach Projektgruppen'));
  const groupsHost=el('div',null,'mat-grid');root.append(groupsHost,el('h3','Materialvorschläge aus den Listen'),el('p','Gleiche Einträge werden pro Gruppe nur einmal vorgeschlagen. Bitte Mengen und Varianten selbst prüfen. Ungeprüfte Vorschläge werden nicht automatisch bestellt.','mat-muted'));

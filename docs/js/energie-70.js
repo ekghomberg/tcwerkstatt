@@ -22,7 +22,8 @@ let dirty=false,busy=false;
 window.addEventListener('beforeunload',e=>{if(dirty||busy){e.preventDefault();e.returnValue=''}});
 function photoCard(p,remove){const box=el('div',null,'photo-card'),im=el('img');im.alt=p.caption||'Werkstückfoto';im.src='data:image/jpeg;base64,'+p.jpeg;box.append(im,el('div',p.caption||'Ohne Beschreibung','small'));if(remove){const b=el('button','Foto löschen','secondary');b.onclick=()=>remove(p.id);box.append(b)}return box}
 function student(){
- let d=null,s=blank(),phase=0,timer=null,conflict=false,photoBusy=false;
+ let d=null,s=blank(),phase=0,timer=null,conflict=false,photoBusy=false,starting=false,resuming=false,lastResume=0;
+ const retry=el('button','Verbindung erneut versuchen','secondary');retry.type='button';retry.hidden=true;$('status').after(retry);retry.onclick=()=>start();$('logout').hidden=true;
 
  const key=()=> 'tw70:wp:'+d.id;
  const dashboard=el('section',null,'station wp-dashboard');
@@ -88,8 +89,32 @@ function student(){
  $('save').onclick=flush;['title','type','notes','done'].forEach(id=>$(id).addEventListener('input',capture));
  $('report').onclick=()=>{if(!d)return;TW.download('EnergieWerkstatt-Projektmappe.txt',[d.name,s.title,s.type,...phases.flatMap((p,i)=>['\n'+p+(s.done[i]?' (abgeschlossen)':''),s.notes[i],...d.photos.filter(f=>f.phase===i).map(f=>'Foto: '+f.caption)]),'\nFreigegebene Bewertung: '+(d.published?d.published.total+'/100 · Note '+d.published.note+' · '+d.published.feedback:'–')].join('\n'))};
  $('gradeRefresh').onclick=async()=>{try{const fresh=await api('wp/detail');d.published=fresh.published;grade()}catch(e){msg(e.message)}};
- $('logout').onclick=async()=>{if(!confirm('Abmelden und lokale Projektmappe auf diesem Gerät entfernen?'))return;if(dirty&&!await flush()&&!confirm('Nicht übertragene Änderungen gehen verloren. Trotzdem abmelden?'))return;try{await api('student/logout');if(d)localStorage.removeItem(key());dirty=false;location.replace('./')}catch(e){msg(e.message)}};
- (async()=>{try{if(!TW.cloud.hasSession()){location.replace('./');return}if(await api('student/module')!=='energie'){location.replace('./');return}d=await api('wp/detail');s=d.state;try{const l=JSON.parse(localStorage.getItem(key())||'null');if(l?.dirty){if(JSON.stringify(l.state)===JSON.stringify(d.state)){dirty=false;cache()}else if(l.revision===d.revision){s=l.state;dirty=true}else{conflict=true;s=l.state;dirty=true}}}catch{}$('who').textContent=d.name;for(let i=0;i<6;i++){const b=el('button');b.type='button';b.onclick=()=>{phase=i;draw()};$('phases').append(b)}$('workspace').hidden=false;draw();msg(conflict?'Versionskonflikt · lokale Projektmappe sichern, bevor du neu lädst.':'Projektmappe geladen');if(dirty&&!conflict)save()}catch(e){msg(e.message)}})();
+ $('logout').onclick=async()=>{if(!confirm('Auf diesem Gerät bleibst du normalerweise angemeldet. Wirklich abmelden und lokale Projektmappe entfernen? Bei einer erneuten Anmeldung kann eine neue Projektmappe entstehen. Bei einem Gerätewechsel bitte zuerst deine Lehrkraft fragen.'))return;if(dirty&&!await flush()&&!confirm('Nicht übertragene Änderungen gehen verloren. Trotzdem abmelden?'))return;try{await api('student/logout');if(d)localStorage.removeItem(key());dirty=false;location.replace('./')}catch(e){msg(e.message)}};
+ async function start(){
+  if(starting||d)return;starting=true;retry.hidden=true;msg('Deine bestehende Anmeldung wird geprüft …');
+  try{
+   if(!TW.cloud.hasSession()){location.replace('./');return}
+   if(await api('student/module')!=='energie'){location.replace('./');return}
+   d=await api('wp/detail');if(!d?.id||!d.state){d=null;throw Error('Projektmappe nicht gefunden. Bitte Lehrkraft fragen.')}
+   s=d.state;try{const l=JSON.parse(localStorage.getItem(key())||'null');if(l?.dirty){if(JSON.stringify(l.state)===JSON.stringify(d.state)){dirty=false;cache()}else if(l.revision===d.revision){s=l.state;dirty=true}else{conflict=true;s=l.state;dirty=true}}}catch{}
+   $('who').textContent=d.name+' · angemeldet';$('logout').hidden=false;$('phases').replaceChildren();for(let i=0;i<6;i++){const b=el('button');b.type='button';b.onclick=()=>{phase=i;draw()};$('phases').append(b)}
+   $('workspace').hidden=false;draw();msg(conflict?'Versionskonflikt · lokale Projektmappe sichern, bevor du neu lädst.':'Projektmappe geladen · du bleibst auf diesem Gerät angemeldet.');
+   void TW.cloud.rememberDevice?.();if(dirty&&!conflict)save()
+  }catch(e){msg((e.message||'Verbindung fehlgeschlagen.')+' · Bitte erneut versuchen, nicht neu registrieren.');retry.hidden=false}
+  finally{starting=false}
+ }
+ async function resume(){
+  if(!TW.cloud.hasSession()||document.hidden||starting||resuming||busy||photoBusy)return;
+  if(!d){await start();return}
+  if(Date.now()-lastResume<20000)return;lastResume=Date.now();resuming=true;
+  try{await TW.cloud.resumeSession?.();if(dirty&&!conflict)await save()}
+  catch(e){if(!busy)msg(e.message+' · Deine lokale Projektmappe bleibt erhalten.')}
+  finally{resuming=false}
+ }
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)void resume()});
+ window.addEventListener('online',()=>void resume());
+ window.addEventListener('pageshow',e=>{if(e.persisted)void resume()});
+ start();
 }
 function teacher(){
  let courses=[],course=null,rows=[],detail=null,points=[],rev=0,request=0,feedback='';

@@ -3,13 +3,38 @@
 const phaseNames=['Projektidee','Planung','Material & Kosten','Konstruktion','Erprobung','Dokumentation'];
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
 const btn=(text,action)=>{const b=el('button',text,'secondary');b.type='button';b.onclick=action;return b};
-const css=el('style');css.textContent='.wp-ai{border:1px solid #b5cfc4;border-radius:12px;padding:14px;background:#f2f8f5;margin:12px 0}.wp-ai summary{font-weight:750;cursor:pointer}.wp-ai textarea{width:100%;margin:4px 0 8px;box-sizing:border-box}.wp-ai .ai-photos{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}.wp-ai .ai-photo{border:1px solid #c5d5cc;background:white;padding:8px;border-radius:8px;min-width:0}.wp-ai canvas{width:100%;height:auto;max-height:300px;object-fit:contain;touch-action:none;display:block;background:white}.wp-ai .ai-result{background:white;border:1px solid #c5d5cc;border-radius:9px;padding:10px;margin:9px 0}.wp-ai .ai-result p{white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0}.wp-ai .ai-criterion{padding:9px 0;border-bottom:1px solid #e1e9e4}.wp-ai .ai-status{font-weight:650;white-space:pre-wrap}';document.head.append(css);
-function mount({host,detail,courseId,names,isCurrent,applyPhase,appendFeedback}){
+const css=el('style');css.textContent='.wp-ai{border:1px solid #b5cfc4;border-radius:12px;padding:14px;background:#f2f8f5;margin:12px 0}.wp-ai summary{font-weight:750;cursor:pointer}.wp-ai textarea{width:100%;margin:4px 0 8px;box-sizing:border-box}.wp-ai .ai-photos{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}.wp-ai .ai-photo{border:1px solid #c5d5cc;background:white;padding:8px;border-radius:8px;min-width:0}.wp-ai canvas{width:100%;height:auto;max-height:300px;object-fit:contain;touch-action:none;display:block;background:white}.wp-ai .ai-result{background:white;border:1px solid #c5d5cc;border-radius:9px;padding:10px;margin:9px 0}.wp-ai .ai-result p{white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0}.wp-ai .ai-criterion{padding:9px 0;border-bottom:1px solid #e1e9e4}.wp-ai .ai-status{font-weight:650;white-space:pre-wrap}';css.textContent+='.wp-ai.ai-overview h3{margin:0 0 7px}.ai-score-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:10px 0}.ai-score{background:#fff;border:1px solid #c5d5cc;border-radius:8px;padding:9px;min-width:0}.ai-score strong,.ai-score small{display:block;overflow-wrap:anywhere}.ai-score-num{font-size:17px;font-weight:700;color:#17634a;margin:5px 0}.ai-inline{background:#eef5ef;border:1px solid #c9ded0;border-radius:8px;padding:9px;margin:8px 0}.ai-inline p{margin:4px 0}.ai-inline button{margin-top:5px}@media(max-width:700px){.ai-score-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}';document.head.append(css);
+const cache=new Map();
+const keyOf=(courseId,d)=>courseId+':'+d.id+':'+d.revision;
+const phaseSummary=(out,i)=>{const cs=out.phases[i].criteria;return {points:cs.reduce((n,c)=>n+(c.points??0),0),maximum:cs.reduce((n,c,j)=>n+(c.points===null?0:out.limits[i][j]),0),full:cs.every(c=>c.points!==null)}};
+function getSuggestion(courseId,d){return cache.get(keyOf(courseId,d))||null}
+function mount({host,detail,courseId,names,isCurrent,applyPhase,appendFeedback,showSuggestions,getPoints}){
+ const key=keyOf(courseId,detail);
  host.replaceChildren();
+ const summary=el('section',null,'wp-ai ai-overview');
+ summary.append(el('h3','KI-Punktvorschläge je Projektphase'));
+ const scoreGrid=el('div',null,'ai-score-grid'),scoreStatus=el('p','Noch keine KI-Analyse für diesen Projektstand.','ai-status');
+ const all=btn('Alle vollständigen Vorschläge in Entwurf übernehmen',()=>{
+   const out=cache.get(key);if(!out||!isCurrent())return;
+   const available=out.phases.map((_,i)=>({i,...phaseSummary(out,i)})).filter(p=>p.full);
+   if(!available.length)return;
+   if(!confirm('Geprüfte KI-Vorschläge für '+available.length+' vollständig beurteilbare Phasen übernehmen? Vorhandene Punkte in diesen Phasen werden ersetzt. Keine automatische Speicherung oder Freigabe.'))return;
+   for(const p of available)applyPhase(p.i,p.points)
+ });
+ all.disabled=true;summary.append(scoreStatus,scoreGrid,all);host.append(summary);
+ function updateSummary(out){
+  scoreGrid.replaceChildren();
+  for(let i=0;i<6;i++){const c=el('div',null,'ai-score'),p=out?phaseSummary(out,i):null;c.append(el('strong',phaseNames[i]),el('div',p?(p.maximum?p.points+' / '+p.maximum+' P.':'Nicht beurteilbar'):'–','ai-score-num'),el('small',p?(p.full?'Vollständiger Vorschlag':p.maximum?'Teilvorschlag · Rest offen':'Nachweise fehlen'):'Noch nicht analysiert'));scoreGrid.append(c)}
+  const ps=out?out.phases.map((_,i)=>phaseSummary(out,i)):[];
+  scoreStatus.textContent=out?'KI-Empfehlung: '+ps.reduce((a,p)=>a+p.points,0)+' / '+ps.reduce((a,p)=>a+p.maximum,0)+' belegbare Punkte (100 insgesamt). Keine Note.':'Noch keine KI-Analyse für diesen Projektstand.';
+  all.disabled=!out||!ps.some(p=>p.full);showSuggestions?.(out)
+ }
+ updateSummary(cache.get(key)||null);
  const panel=el('details',null,'wp-ai');host.append(panel);
  panel.append(el('summary','✦ KI-Bewertungsassistent · Texte und Skizzen'));
  const intro=el('p','Echte KI-Analyse durch einen externen KI-Dienst. Prüfe die anonymisierte Vorschau vor dem Senden. Nur ausgewählte Unterlagen werden übermittelt; keine automatische Note oder Freigabe.','small');panel.append(intro);
- const status=el('p','KI-Verfügbarkeit noch nicht geprüft.','ai-status');status.setAttribute('role','status');panel.append(status);
+ panel.open=!cache.has(key);
+ const status=el('p','KI-Verfügbarkeit wird geprüft …','ai-status');status.setAttribute('role','status');panel.append(status);
  const body=el('div');body.hidden=true;panel.append(body);
  const escapeRx=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
  const tokens=[...new Set((names||[]).flatMap(n=>[n,...String(n).split(/\s+/)]).filter(n=>typeof n==='string'&&n.trim().length>=2))].sort((a,b)=>b.length-a.length);
@@ -48,6 +73,13 @@ function mount({host,detail,courseId,names,isCurrent,applyPhase,appendFeedback})
    try{
     const out=await TW.cloud.wpAI({action:'analyse',courseId,confirmed:true,title:title.value,notes:fields.map(f=>f.value),observation:obs.value,images});
     if(!isCurrent()){status.textContent='Projektstand inzwischen geändert. Bitte neu öffnen und erneut prüfen.';return}
+    cache.set(key,out);if(cache.size>40)cache.delete(cache.keys().next().value);
+    updateSummary(out);renderResults(out);
+
+   }catch(e){status.textContent=e.message||'KI-Analyse fehlgeschlagen.'}finally{running=false;run.disabled=false;confirmed.checked=false}
+ });
+ function renderResults(out){
+    results.replaceChildren();
     status.textContent='KI-Vorschlag · '+out.model+' · Lehrkraft muss prüfen';
     results.append(el('p',out.summary));
     const total=out.phases.flatMap(p=>p.criteria).filter(c=>c.points!==null).reduce((a,c)=>a+c.points,0);
@@ -65,11 +97,12 @@ function mount({host,detail,courseId,names,isCurrent,applyPhase,appendFeedback})
       feedback.push(notes.join('\n'));results.append(sec)
     });
     results.append(btn('Verbesserungshinweise zur Rückmeldung hinzufügen',()=>{if(isCurrent())appendFeedback('KI-Vorschläge (durch Lehrkraft prüfen):\n'+feedback.join('\n\n'))}));
-   }catch(e){status.textContent=e.message||'KI-Analyse fehlgeschlagen.'}finally{running=false;run.disabled=false;confirmed.checked=false}
- });
+ }
  body.append(run,results);
  let checked=false;
- panel.addEventListener('toggle',async()=>{if(!panel.open||checked)return;checked=true;status.textContent='KI-Verfügbarkeit wird geprüft …';try{const r=await TW.cloud.wpAI({action:'status',courseId});status.textContent=r.enabled?'KI bereit · '+r.model:'KI installiert, noch nicht aktiviert. API-Schlüssel und schulische Freigabe in Supabase erforderlich.';body.hidden=!r.enabled}catch(e){status.textContent=e.message;checked=false}});
+ async function check(){if(checked)return;checked=true;status.textContent='KI-Verfügbarkeit wird geprüft …';try{const r=await TW.cloud.wpAI({action:'status',courseId});status.textContent=r.enabled?'KI bereit · '+r.model:'KI noch nicht aktiviert. API-Schlüssel und schulische Freigabe in Supabase erforderlich.';body.hidden=!r.enabled;const saved=cache.get(key);if(saved&&r.enabled)renderResults(saved)}catch(e){status.textContent=e.message;checked=false}}
+ panel.addEventListener('toggle',()=>{if(panel.open)check()});
+ check();
 }
-window.TW.wpAIReview={mount};
+window.TW.wpAIReview={mount,getSuggestion,phaseSummary,clear:()=>cache.clear()};
 })();

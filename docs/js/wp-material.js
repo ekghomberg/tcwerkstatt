@@ -7,6 +7,7 @@ const split=s=>String(s??'').replace(/\\n/g,'\n').split(/\r?\n/).map(x=>x.trim()
 const material=r=>String(r.state?.notes?.[2]??'');
 const money=n=>new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(n);
 const date=s=>s?new Date(s).toLocaleString('de-DE',{timeZone:'Europe/Berlin',dateStyle:'short',timeStyle:'short'}):'–';
+const materialLines=s=>split(s).flatMap(line=>line.length>100&&!isHint(line)?line.split(/,\s+(?=ein(?:e[rmns]?)?\s)|\s+sowie\s+(?=ein(?:e[rmns]?)?\s)/i).map(x=>x.trim()).filter(Boolean):[line]);
 const isHint=x=>/^(?:arbeitsauftrag|noch prüfen|noch ergänzen|ergänzung|mengen und maße|bestand |wichtig:|hinweis:|sicherheit:)/i.test(x);
 const groupHint=r=>{const m=String(r.state?.notes?.[0]??'').match(/Gemeinsames\s+(?:Projekt|Modell|Solarauto|Solarwindrad)\s+von\s+([^.:;\n]{2,100})[.:;]/i);return m?m[1].trim():''};
 function groupRows(rows,roster=[]){
@@ -22,12 +23,13 @@ function groupRows(rows,roster=[]){
  for(const r of rest){const full=norm(r.name),first=full.split(' ')[0],matches=[...inferred.values()].filter(g=>g.label.split(/\s*(?:,|&|\+|\bund\b)\s*/i).some(n=>norm(n)===full||norm(n)===first));if(matches.length===1)matches[0].rows.push(r);else inferred.set('s:'+r.id,{id:'s:'+r.id,label:r.name,rows:[r],members:[]})}
  return [...groups,...inferred.values()].map(g=>({...g,title:[...new Set(g.rows.map(r=>r.state?.title).filter(Boolean))].join(' / ')||g.title||'Noch kein Projekt',lists:[...new Map(g.rows.filter(r=>material(r).trim()).map(r=>[norm(material(r)),material(r)])).values()]}))
 }
-function aggregate(groups){const found=new Map();for(const g of groups){const seen=new Set();for(const list of g.lists)for(const line of split(list)){if(isHint(line)||/^https?:\/\//i.test(line)||line.length>500)continue;const k=norm(line);if(seen.has(k))continue;seen.add(k);if(!found.has(k))found.set(k,{name:line,groups:[]});found.get(k).groups.push(g.label)}}return [...found.values()].sort((a,b)=>a.name.localeCompare(b.name,'de'))}
+function aggregate(groups){const found=new Map();for(const g of groups){const seen=new Set();for(const list of g.lists)for(const line of materialLines(list)){if(isHint(line)||/^https?:\/\//i.test(line)||line.length>500)continue;const k=norm(line);if(seen.has(k))continue;seen.add(k);if(!found.has(k))found.set(k,{name:line,groups:[]});found.get(k).groups.push(g.label)}}return [...found.values()].sort((a,b)=>a.name.localeCompare(b.name,'de'))}
 function groupStatus(g,meta){
  const changed=g.rows.some(r=>Object.hasOwn(meta.baseline||{},r.id)?material(r)!==meta.baseline[r.id]:!!material(r).trim());
  const photos=g.rows.flatMap(r=>meta.metadata?.[r.id]?.photos||[]);
  const newPhoto=photos.some(p=>p.phase===2&&meta.baseline_at&&new Date(p.created_at)>new Date(meta.baseline_at));
  if(!g.rows.length)return {text:'Nicht angemeldet',kind:'warn',changed,newPhoto};
+ if(!meta.baseline_at)return {text:g.lists.length?'Materialliste vorhanden · kein Vergleichsstand':'Liste fehlt',kind:'warn',changed:false,newPhoto:false};
  if(changed&&newPhoto)return {text:'Text + neues Materialfoto',kind:'ok',changed,newPhoto};
  if(newPhoto)return {text:'Neues Materialfoto · Text prüfen',kind:'warn',changed,newPhoto};
  if(changed)return {text:'Text geändert · Foto fehlt',kind:'warn',changed,newPhoto};
@@ -72,7 +74,7 @@ function mount({host,openStudent,refresh}){
     }
     renderSave();if(!wasLoaded||prev!==JSON.stringify([meta.roster,meta.baseline_at,meta.metadata]))renderSource()
    }catch(e){if(id===courseId&&gen===loadGeneration){loadError=e.message;renderSave();renderSource()}}
-   finally{if(id===courseId&&gen===loadGeneration)fetching=false}
+   finally{if(id===courseId&&gen===loadGeneration){fetching=false;renderSave()}}
  }
  function update(course,nextRows){
    if(!course)return;
@@ -108,7 +110,7 @@ function mount({host,openStudent,refresh}){
    if(g.lists.length>1)textPane.append(el('p','Abweichende Listen der Partner – bitte gemeinsam abgleichen.','mat-warn'));
    if(!g.lists.length)textPane.append(el('p','Keine digitale Liste vorhanden.','mat-empty'));
    const all=candidates();
-   g.lists.forEach((list,i)=>{const sources=g.rows.filter(r=>norm(material(r))===norm(list)).map(r=>r.name).join(', ');textPane.append(el('p','Quelle: '+sources,'mat-muted'));const hints=[];for(const line of split(list)){if(isHint(line)||/^https?:\/\//i.test(line)){hints.push(line);continue}const a=all.find(x=>norm(x.name)===norm(line));textPane.append(materialLine(line,a?a.groups.join(', '):g.label,a&&a.groups.length>1?a.groups.length+' Gruppen':null))}if(hints.length){textPane.append(el('h4','Hinweise aus der Liste'),el('div',hints.join('\n'),'mat-text'))}});
+   g.lists.forEach((list,i)=>{const sources=g.rows.filter(r=>norm(material(r))===norm(list)).map(r=>r.name).join(', ');textPane.append(el('p','Quelle: '+sources,'mat-muted'));const hints=[];for(const line of materialLines(list)){if(isHint(line)||/^https?:\/\//i.test(line)){hints.push(line);continue}const a=all.find(x=>norm(x.name)===norm(line));textPane.append(materialLine(line,a?a.groups.join(', '):g.label,a&&a.groups.length>1?a.groups.length+' Gruppen':null))}if(hints.length){textPane.append(el('h4','Hinweise aus der Liste'),el('div',hints.join('\n'),'mat-text'))}const original=el('details');original.append(el('summary','Unveränderter Originaltext'),el('div',split(list).join('\n'),'mat-text'));textPane.append(original)});
    if(/klimagerät|heizgerät/i.test(g.title))textPane.append(el('p','Vor Beschaffung: elektrische Auslegung, Temperatur und Brandschutz mit der Lehrkraft klären.','mat-warn'));
    textPane.append(el('h4','Abgabekontrolle'));
    for(const aliases of g.members||[]){const matches=g.rows.filter(r=>aliases.some(a=>norm(a)===norm(r.name)||norm(a)===norm(r.name).split(' ')[0]));if(!matches.length)textPane.append(el('p',aliases[0]+' · nicht angemeldet','mat-warn'))}

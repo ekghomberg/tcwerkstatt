@@ -1,6 +1,6 @@
 'use strict';
 (async()=>{
-const $=id=>document.getElementById(id), query=new URLSearchParams(location.search), lessonId=query.get('lesson'), courseId=localStorage.getItem('logic:q1-course');
+const $=id=>document.getElementById(id), query=new URLSearchParams(location.search), lessonId=query.get('lesson'), courseId=localStorage.getItem('logic:q1-course'), participant=window.TW.cloud?.participantKey?.()||'device';
 const status=$('submitStatus');let payload=null,assignment=null,answers={},draftKey='';
 function say(msg,kind){status.textContent=msg;status.className='status'+(kind?' '+kind:'')}
 function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n}
@@ -8,24 +8,24 @@ function draftSave(){try{localStorage.setItem(draftKey,JSON.stringify(answers))}
 function exampleFor(task){
  const examples={
   'l1-and':{text:'A=1 und B=1 ergibt Y=1. Sobald einer der beiden Eingänge 0 ist, wird Y=0.',gate:'AND'},
-  'l1-demorgan':{text:'A=1, B=0: ¬(A·B)=¬0=1 und ¬A+¬B=0+1=1.',gate:'AND'},
-  'l1-halfadder':{text:'A=1, B=1: Summe = XOR = 0; Übertrag = AND = 1.',gate:'XOR'},
+  'l1-demorgan':{text:'A=1, B=0: ¬(A·B)=¬0=1 und ¬A+¬B=0+1=1. Das NAND-Gatter und die umgeformte Schaltung sind gleichwertig.',visual:'demorgan'},
+  'l1-halfadder':{text:'A=1, B=1: Summe = XOR = 0; Übertrag = AND = 1. Die beiden Ausgänge berechnen unterschiedliche Ergebnisse.',visual:'half-adder'},
   'l1-nand':{text:'Bei A=1 und B=1 gibt das AND 1 aus; NAND dreht diesen Wert zu 0 um.',gate:'NAND'},
   'l1-nor':{text:'Nur A=0 und B=0 ergibt beim NOR-Ausgang eine 1.',gate:'NOR'},
   'l1-not':{text:'A=0 wird durch NOT zu Y=1. Bei A=1 ist Y=0.',gate:'NOT'},
   'l1-table':{text:'Bei OR und A=0, B=1 reicht die eine 1: Y=1.',gate:'OR'},
-  'l1-universal':{text:'NOT A geht mit NAND(A,A). So lassen sich weitere Gatter schrittweise aus NAND aufbauen.',gate:'NAND'},
+  'l1-universal':{text:'NOT A geht mit NAND(A,A): Beide Eingänge desselben NAND-Gatters bekommen A. So lassen sich weitere Gatter schrittweise aus NAND aufbauen.',visual:'nand-inverter'},
   'l1-xnor':{text:'A=1, B=1 sind gleich: XNOR=1. Bei A=1, B=0 ist XNOR=0.',gate:'XNOR'},
   'l1-xor':{text:'A=1, B=0: genau ein Eingang ist 1, also XOR=1.',gate:'XOR'},
   'l2-application':{text:'Für eine Lampe, die nur bei A=1 und B=1 leuchtet, passt Y=A·B.',gate:'AND'},
   'l2-boolean':{text:'A·B bedeutet UND: bei A=1, B=0 ist das Ergebnis 0.',gate:'AND'},
   'l2-circuit':{text:'Ein AND-Schaltnetz berechnet Y nur aus A und B; es speichert keinen vorherigen Wert.',gate:'AND'},
-  'l2-dnf':{text:'DNF bedeutet ODER aus UND-Termen. Beispiel Y=A ODER B: ¬A·B + A·¬B + A·B; vereinfacht A+B.'},
-  'l2-halfadder':{text:'Beim Halbaddierer ist die Summe A XOR B, der Übertrag A AND B.',gate:'XOR'},
-  'l2-knf':{text:'Für Y=A·B ist eine kanonische KNF (A+B)(A+¬B)(¬A+B); vereinfacht bleibt A·B.'},
-  'l2-not':{text:'A=0, B=0: NOT A wird 1; danach 1 ODER 0 ergibt Y=1.',gate:'OR'},
+  'l2-dnf':{text:'DNF bedeutet ODER aus UND-Termen. Beispiel Y=A ODER B: ¬A·B + A·¬B + A·B; vereinfacht A+B.',visual:'dnf'},
+  'l2-halfadder':{text:'Beim Halbaddierer ist die Summe A XOR B, der Übertrag A AND B.',visual:'half-adder'},
+  'l2-knf':{text:'Für Y=A·B ist eine kanonische KNF (A+B)(A+¬B)(¬A+B); vereinfacht bleibt A·B. In der KNF werden ODER-Klammern mit UND verknüpft.',visual:'and-of-ors'},
+  'l2-not':{text:'A=0, B=0: NOT A wird 1; danach 1 ODER 0 ergibt Y=1.',visual:'not-or'},
   'l2-sequence':{text:'Beispiel: erst Ziel beschreiben, dann Tabelle ausfüllen, Gleichung ableiten und daraus Gatter zeichnen.'},
-  'l2-terms':{text:'Ein 4er-Paket umfasst vier Nachbarfelder. Zwei wechselnde Variablen entfallen im Term.'},
+  'l2-terms':{text:'Ein 4er-Paket umfasst vier Nachbarfelder. Zwei wechselnde Variablen entfallen im Term.',visual:'pair'},
   'l2-verify':{text:'Bei drei Eingängen gibt es 2³=8 Fälle. Prüfe jede Zeile gegen den Schaltplan.'},
   truth:{text:'Mini-Beispiel: Y=A·B ist nur bei A=1 und B=1 gleich 1. Übertrage dieses Prinzip Zeile für Zeile.'},
   kv:{text:'Zwei benachbarte KV-Zellen unterscheiden sich in genau einer Variable. Diese Variable fällt im vereinfachten Term weg.'},
@@ -39,7 +39,50 @@ function exampleFor(task){
  if(task.type==='circuit')return {text:'G1=A AND B; G2=G1 OR C. So wird das Ergebnis eines Gatters zum Eingang des nächsten.',visual:'chain'};
  return {text:'Setze passende Eingangswerte ein und prüfe das Ergebnis Schritt für Schritt.'};
 }
+function specialGraphic(kind){
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
+ const add=(tag,attrs,text)=>{const n=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v));if(text)n.textContent=text;svg.append(n);return n};
+ const wire=d=>add('path',{d,stroke:'#9bb2ca','stroke-width':'2',fill:'none'});
+ const block=(x,y,w,h,label)=>{add('rect',{x,y,width:w,height:h,rx:6,fill:'#203c56',stroke:'#70d7f0','stroke-width':'2'});add('text',{x:x+w/2,y:y+h/2+5,'text-anchor':'middle',fill:'#eef5ff','font-size':'13','font-weight':'700'},label)};
+ const text=(x,y,value,size=12)=>add('text',{x,y,fill:'#c8d8e8','font-size':size},value);
+ svg.setAttribute('class','mission-example-svg wide-example');svg.setAttribute('role','img');
+ if(kind==='nand-inverter'){
+  svg.setAttribute('viewBox','0 0 270 82');svg.setAttribute('aria-label','A teilt sich auf beide Eingänge eines NAND-Gatters auf; der Ausgang ist nicht A');
+  wire('M12 41 H42 V23 H82 M42 41 V59 H82');block(82,13,80,56,'NAND');
+  add('circle',{cx:169,cy:41,r:5,fill:'#101827',stroke:'#70d7f0','stroke-width':'2'});wire('M174 41 H244');text(7,37,'A');text(207,34,'¬A',13);return svg;
+ }
+ if(kind==='demorgan'){
+  svg.setAttribute('viewBox','0 0 440 118');svg.setAttribute('aria-label','Gleichwertige Darstellung von nicht A UND B und nicht A ODER nicht B');
+  text(10,14,'NAND: ¬(A·B)');text(222,14,'NOT A + NOT B');
+  wire('M10 44 H51 M10 82 H51');text(10,40,'A');text(10,96,'B');block(51,34,72,58,'AND');
+  wire('M123 63 H145');add('circle',{cx:151,cy:63,r:5,fill:'#101827',stroke:'#70d7f0','stroke-width':'2'});wire('M156 63 H204');text(165,53,'Y');
+  wire('M220 42 H256 M220 82 H256');text(220,38,'A');text(220,96,'B');block(256,29,44,28,'NOT');block(256,68,44,28,'NOT');
+  wire('M300 43 H322 V52 H332 M300 82 H322 V74 H332');block(332,40,58,46,'OR');wire('M390 63 H428');text(402,53,'Y');return svg;
+ }
+ if(kind==='half-adder'){
+  svg.setAttribute('viewBox','0 0 370 126');svg.setAttribute('aria-label','Halbaddierer: XOR bildet die Summe, AND den Übertrag');
+  wire('M12 32 H80 M12 56 H80 M12 82 H80 M12 106 H80');text(8,28,'A');text(8,52,'B');text(8,78,'A');text(8,102,'B');
+  block(80,17,84,54,'XOR');block(80,76,84,42,'AND');wire('M164 44 H280');wire('M164 97 H280');text(286,48,'S · Summe');text(286,101,'C · Übertrag');return svg;
+ }
+ if(kind==='dnf'){
+  svg.setAttribute('viewBox','0 0 380 126');svg.setAttribute('aria-label','Mehrere UND-Terme werden mit einem ODER-Gatter verknüpft');
+  wire('M10 29 H75 M10 52 H75 M10 77 H75 M10 100 H75');text(4,25,'A');text(4,48,'B');text(4,73,'C');text(4,96,'D');
+  block(75,16,76,50,'AND');block(75,70,76,50,'AND');wire('M151 41 H198 V55 H228 M151 95 H198 V70 H228');block(228,47,68,48,'OR');wire('M296 71 H367');text(346,61,'Y');return svg;
+ }
+ if(kind==='not-or'){
+  svg.setAttribute('viewBox','0 0 350 88');svg.setAttribute('aria-label','A wird zuerst negiert; danach verknüpft ein OR-Gatter nicht A mit B');
+  wire('M10 29 H70');text(6,23,'A');block(70,10,70,38,'NOT');wire('M140 29 H207');wire('M10 70 H207');text(6,84,'B');
+  block(207,17,70,50,'OR');wire('M277 42 H344');text(320,33,'Y');return svg;
+ }
+ if(kind==='and-of-ors'){
+  svg.setAttribute('viewBox','0 0 380 110');svg.setAttribute('aria-label','Zwei ODER-Klammern werden mit UND verknüpft; das ist die Struktur einer KNF');
+  wire('M10 31 H76 M10 52 H76 M10 75 H76 M10 96 H76');text(4,27,'A');text(4,48,'B');text(4,71,'C');text(4,92,'D');
+  block(76,17,76,50,'OR');block(76,67,76,36,'OR');wire('M152 42 H198 V52 H224 M152 85 H198 V68 H224');block(224,40,72,48,'AND');wire('M296 64 H367');text(345,54,'Y');return svg;
+ }
+ return svg;
+}
 function exampleGraphic(kind){
+ if(['nand-inverter','demorgan','half-adder','dnf','not-or','and-of-ors'].includes(kind))return specialGraphic(kind);
  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
  svg.setAttribute('class','mission-example-svg');svg.setAttribute('role','img');
  const add=(tag,attrs,text)=>{const n=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v));if(text)n.textContent=text;svg.append(n);return n};
@@ -55,7 +98,7 @@ function exampleGraphic(kind){
   add('path',{d:one?'M8 38 H78':'M8 22 H78 M8 54 H78',stroke:'#9bb2ca','stroke-width':'2',fill:'none'});
   add('rect',{x:78,y:10,width:82,height:56,rx:7,fill:'#203c56',stroke:'#70d7f0','stroke-width':'2'});
   add('text',{x:119,y:43,'text-anchor':'middle',fill:'#eef5ff','font-size':'14','font-weight':'700'},kind);
-  if(inv)add('circle',{cx:166,cy:38,r:5,fill:'#101827',stroke:'#70d7f0','stroke-width':'2'});
+  if(inv&&kind!=='NOT')add('circle',{cx:166,cy:38,r:5,fill:'#101827',stroke:'#70d7f0','stroke-width':'2'});
   add('path',{d:'M'+(inv?171:160)+' 38 H246',stroke:'#9bb2ca','stroke-width':'2',fill:'none'});
   add('text',{x:8,y:one?33:17,fill:'#c8d8e8','font-size':'11'},'A');
   if(!one)add('text',{x:8,y:70,fill:'#c8d8e8','font-size':'11'},'B');
@@ -78,7 +121,7 @@ function shuffledChoices(task){
  const choices=task.choices||[];
  if(choices.length<2)return choices;
  const idOf=c=>String(typeof c==='string'?c:c.id);
- const key='logic:choice-order:'+assignment.id+':'+task.id;
+ const key='logic:choice-order:'+participant+':'+assignment.id+':'+task.id;
  try{
   const saved=JSON.parse(localStorage.getItem(key)||'null');
   if(Array.isArray(saved)&&saved.length===choices.length&&new Set(saved).size===choices.length&&saved.every(id=>choices.some(c=>idOf(c)===id)))return saved.map(id=>choices.find(c=>idOf(c)===id));
@@ -160,8 +203,13 @@ function makeSubmission(){
  return out;
 }
 function render(){
- assignment=payload.assignment;draftKey='logic:draft:'+lessonId+':'+assignment.attempt;
- try{answers=JSON.parse(localStorage.getItem(draftKey)||'{}')}catch{answers={}}
+ assignment=payload.assignment;draftKey='logic:draft:'+participant+':'+lessonId+':'+assignment.attempt;
+ const legacyDraftKey='logic:draft:'+lessonId+':'+assignment.attempt;
+ try{
+  const saved=localStorage.getItem(draftKey),legacy=localStorage.getItem(legacyDraftKey);
+  answers=JSON.parse(saved||legacy||'{}');
+  if(!saved&&legacy)localStorage.setItem(draftKey,legacy);
+ }catch{answers={}}
  $('missionTitle').textContent=payload.lesson.title;
  $('missionMeta').textContent='Level 0'+payload.lesson.level+' · Versuch '+assignment.attempt+(payload.lesson.date?' · '+new Date(payload.lesson.date+'T12:00:00').toLocaleDateString('de-DE'):'');
  $('rubric').textContent=payload.lesson.level===3?'Wahrheitstabelle 20 % · KV-Zellen 20 % · Paketbildung 25 % · minimierte Gleichung 20 % · Schaltungsfunktion 15 %.':'Acht zufällig ausgewählte Fragen aus dem Aufgabenpool. Jede Frage zählt gleich viel.';

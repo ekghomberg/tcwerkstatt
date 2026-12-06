@@ -18,7 +18,7 @@ async function questions(){if(!questionCache){const res=await fetch('../module/b
 function metrics(s,q){const entries=Object.entries(q), correct=n=>entries.filter(([k,m])=>m.station===n).every(([k,m])=>s.answers[k]===m.correct);return {done:[correct(1),Object.values(s.labs).every(l=>l.records.length>=4&&l.hypothesis.trim()&&l.conclusion.trim()),correct(3),Object.values(s.models).some(m=>m.built&&m.entry.trim()&&m.exit.trim()&&m.process.trim()),correct(5)].map(Boolean),firstCorrect:entries.filter(([k,m])=>s.first[k]===m.correct).length,firstAnswered:Object.keys(s.first).length,currentCorrect:entries.filter(([k,m])=>s.answers[k]===m.correct).length,currentAnswered:Object.keys(s.answers).length}}
 const studentRow=r=>({identity:{id:r.id,name:r.name,labVariant:r.lab_variant??0},state:r.state,revision:r.revision});
 async function wpAI(body){if(role!=='teacher')throw error('Nur Lehrkräfte.',403);const a=await auth();let res;try{res=await fetch(url+'/functions/v1/tw-wp-ai-review',{method:'POST',headers:{apikey:key,Authorization:'Bearer '+a.access_token,'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store',signal:AbortSignal.timeout(105000)})}catch{throw error('KI-Dienst nicht erreichbar.',503)}let data;try{data=await res.json()}catch{throw error('Ungültige KI-Antwort.',502)}if(!res.ok)throw error(data.error||data.message||'KI-Anfrage fehlgeschlagen.',res.status);return data}
-TW.cloud={wpAI,configured,hasSession:()=>!!read(),forgetLocal:()=>store(null),setCourse:id=>course=id,metrics,questions};
+TW.cloud={wpAI,configured,hasSession:()=>!!read(),participantKey:()=>{const id=read()?.user?.id;return typeof id==='string'?id:''},forgetLocal:()=>store(null),setCourse:id=>course=id,metrics,questions};
 TW.api=async(path,data)=>{switch(path){
 case 'status':return {live:configured};
 case 'student/login':{if(!read())await sign('signup',{data:{}});const r=await rpc('tw_join_v53',{p_name:data.name,p_code:data.code});if(!r)throw error('Kurscode ungültig, Kurs geschlossen oder zu viele Versuche.',403);return studentRow(r)}
@@ -61,6 +61,7 @@ case 'logic/xpQuestion':return rpc('logic_xp_question',{p_level:data.level,p_sta
 case 'logic/xpAnswer':return rpc('logic_xp_answer',{p_level:data.level,p_station:data.station,p_answer:data.answer,p_course:data.course});
 case 'logic/trainingSolution':return rpc('logic_training_solution',{p_level:data.level,p_activity:data.activity,p_course:data.course,p_response:data.response});
 case 'logic/trainingCheck':return rpc('logic_training_check',{p_level:data.level,p_activity:data.activity,p_course:data.course,p_response:data.response});
+case 'logic/trainingPreview':return rpc('logic_training_preview',{p_course:data.course,p_inputs:data.inputs});
 case 'logic/teacherMaterial':if(role!=='teacher')throw error('Nur Lehrkräfte.',403);return rpc('logic_teacher_material',{p_course:data.course,p_activity:data.activity});
 case 'logic/courses':return rpc('logic_courses');
 case 'logic/createCourse':return rpc('logic_create',{p_title:data.title,p_code:data.code});

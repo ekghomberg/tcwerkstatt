@@ -6,18 +6,19 @@
   if(!Number.isFinite(suffix))return;
   const level=suffix+1;
   const course=localStorage.getItem('logic:q1-course')||'';
+  const participant=window.TW.cloud?.participantKey?.()||'device';
   const xpLine=document.getElementById('xp'+suffix);
   const names=['Discover','Training','Challenge','Deep Dive','Boss Mission'];
   const paths={1:'anwendung.html',2:'lockdown/index.html',3:'speicher.html'};
   const examples={
     '1-0':{title:'NAND-Beispiel',text:'Bei A=1 und B=1 liefert AND eine 1. NAND kehrt genau diesen Ausgang um: Y=0.',gate:'NAND'},
     '1-1':{title:'XOR-Beispiel',text:'Bei A=1 und B=0 ist genau ein Eingang 1, also Y=1. Bei A=1 und B=1 ist Y=0.',gate:'XOR'},
-    '1-2':{title:'NOT mit NAND',text:'Verbinde beide NAND-Eingänge mit A: NAND(0,0)=1 und NAND(1,1)=0. So entsteht ¬A.',gate:'NAND'},
-    '1-3':{title:'De-Morgan-Beispiel',text:'A=1, B=0: ¬(A·B)=¬0=1 und ¬A+¬B=0+1=1.',gate:'AND'},
-    '1-4':{title:'Halbaddierer-Beispiel',text:'A=1, B=1: Die Summe ist XOR=0, der Übertrag ist AND=1.',gate:'XOR'},
+    '1-2':{title:'NOT mit NAND',text:'Verbinde beide NAND-Eingänge mit A. Für A=0 wird Y=1; für A=1 wird Y=0. Das Gatter arbeitet so wie ein NOT.',visual:'nand-inverter'},
+    '1-3':{title:'De-Morgan-Beispiel',text:'A=1, B=0: ¬(A·B)=¬0=1 und ¬A+¬B=0+1=1. NAND und NOT-vor-beiden-Eingängen-mit-OR ergeben dieselbe Funktion.',visual:'demorgan'},
+    '1-4':{title:'Halbaddierer-Beispiel',text:'A=1, B=1: Die Summe ist XOR=0, der Übertrag ist AND=1. Deshalb braucht der Halbaddierer zwei Ausgänge.',visual:'half-adder'},
     '2-0':{title:'Entwicklungsweg',text:'Beispiel Türsignal: erst festlegen, wann die Tür öffnen soll; dann alle Eingabefälle notieren; daraus Gleichung und Schaltplan ableiten.'},
-    '2-1':{title:'DNF-Beispiel',text:'DNF heißt: UND-Terme werden mit ODER verbunden. Für Y=A ODER B lautet die kanonische DNF ¬A·B + A·¬B + A·B; vereinfacht Y=A+B.'},
-    '2-2':{title:'NOT-und-OR-Beispiel',text:'A=0, B=0: NOT macht aus A eine 1; danach gilt 1 ODER 0, also Y=1.',gate:'OR'},
+    '2-1':{title:'DNF-Beispiel',text:'DNF heißt: UND-Terme werden mit ODER verbunden. Für Y=A ODER B lautet die kanonische DNF ¬A·B + A·¬B + A·B; vereinfacht Y=A+B.',visual:'dnf'},
+    '2-2':{title:'NOT-und-OR-Beispiel',text:'A=0, B=0: NOT macht aus A eine 1; danach gilt 1 ODER 0, also Y=1.',visual:'not-or'},
     '2-3':{title:'Schaltnetz-Beispiel',text:'Bei einem AND-Gatter hängt Y nur von den aktuellen Werten A und B ab. Es merkt sich nicht, was vorher geschah.',gate:'AND'},
     '2-4':{title:'Vollständiger Test',text:'Bei drei binären Eingängen gibt es 2³=8 Kombinationen. Vergleiche jede Tabellenzeile mit dem Ausgang der Schaltung.'},
     '3-0':{title:'Paketgrößen',text:'Ein KV-Paket umfasst 1, 2, 4, 8 oder 16 Zellen. Ein Dreierpaket ist nicht zulässig.'},
@@ -37,7 +38,7 @@
   }
   function shuffledChoices(choices,station){
     if(!Array.isArray(choices))return [];
-    const key='logic:xp-choice-order:'+course+':'+level+':'+station;
+    const key='logic:xp-choice-order:'+participant+':'+course+':'+level+':'+station;
     try{
       const saved=JSON.parse(localStorage.getItem(key)||'null');
       if(Array.isArray(saved)&&saved.length===choices.length&&new Set(saved).size===choices.length&&saved.every(x=>choices.includes(x)))return saved;
@@ -60,6 +61,49 @@
     if(gate==='NAND'||gate==='NOR'||gate==='XNOR')add('circle',{cx:171,cy:38,r:5,fill:'#101827',stroke:'#70d7f0','stroke-width':'2'});
     return svg;
   }
+  function specialDiagram(kind){
+    const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
+    const add=(tag,attrs,text)=>{const n=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v));if(text)n.textContent=text;svg.append(n);return n};
+    const wire=d=>add('path',{d,stroke:'#9bb2ca','stroke-width':'2',fill:'none'});
+    const block=(x,y,w,h,label)=>{add('rect',{x,y,width:w,height:h,rx:6,fill:'#203c56',stroke:'#70d7f0','stroke-width':'2'});add('text',{x:x+w/2,y:y+h/2+5,'text-anchor':'middle',fill:'#eef5ff','font-size':'13','font-weight':'700'},label)};
+    const text=(x,y,value,size=12)=>add('text',{x,y,fill:'#c8d8e8','font-size':size},value);
+    svg.setAttribute('class','gate-example wide-example');svg.setAttribute('role','img');
+    if(kind==='nand-inverter'){
+      svg.setAttribute('viewBox','0 0 270 82');svg.setAttribute('aria-label','A teilt sich auf beide Eingänge eines NAND-Gatters auf; der Ausgang ist nicht A');
+      wire('M12 41 H42 V23 H82 M42 41 V59 H82');block(82,13,80,56,'NAND');
+      add('circle',{cx:169,cy:41,r:5,fill:'#101827',stroke:'#70d7f0','stroke-width':'2'});wire('M174 41 H244');text(7,37,'A');text(207,34,'¬A',13);
+      return svg;
+    }
+    if(kind==='demorgan'){
+      svg.setAttribute('viewBox','0 0 440 118');svg.setAttribute('aria-label','Vergleich der gleichwertigen Schaltungen NAND mit A und B sowie NOT A oder NOT B');
+      text(10,14,'NAND: ¬(A·B)',12);text(222,14,'NOT A + NOT B',12);
+      wire('M10 44 H51 M10 82 H51');text(10,40,'A');text(10,96,'B');block(51,34,72,58,'AND');
+      wire('M123 63 H145');add('circle',{cx:151,cy:63,r:5,fill:'#101827',stroke:'#70d7f0','stroke-width':'2'});wire('M156 63 H204');text(165,53,'Y');
+      wire('M220 42 H256 M220 82 H256');text(220,38,'A');text(220,96,'B');block(256,29,44,28,'NOT');block(256,68,44,28,'NOT');
+      wire('M300 43 H322 V52 H332 M300 82 H322 V74 H332');block(332,40,58,46,'OR');wire('M390 63 H428');text(402,53,'Y');
+      return svg;
+    }
+    if(kind==='half-adder'){
+      svg.setAttribute('viewBox','0 0 370 126');svg.setAttribute('aria-label','Halbaddierer mit XOR-Ausgang Summe S und AND-Ausgang Übertrag');
+      wire('M12 32 H80 M12 56 H80 M12 82 H80 M12 106 H80');text(8,28,'A');text(8,52,'B');text(8,78,'A');text(8,102,'B');
+      block(80,17,84,54,'XOR');block(80,76,84,42,'AND');
+      wire('M164 44 H280');wire('M164 97 H280');text(286,48,'S · Summe',12);text(286,101,'C · Übertrag',12);
+      return svg;
+    }
+    if(kind==='dnf'){
+      svg.setAttribute('viewBox','0 0 380 126');svg.setAttribute('aria-label','Zwei UND-Terme werden mit ODER verknüpft; das ist die Struktur einer DNF');
+      wire('M10 29 H75 M10 52 H75 M10 77 H75 M10 100 H75');text(4,25,'A');text(4,48,'B');text(4,73,'C');text(4,96,'D');
+      block(75,16,76,50,'AND');block(75,70,76,50,'AND');wire('M151 41 H198 V55 H228 M151 95 H198 V70 H228');block(228,47,68,48,'OR');wire('M296 71 H367');text(346,61,'Y');
+      return svg;
+    }
+    if(kind==='not-or'){
+      svg.setAttribute('viewBox','0 0 350 88');svg.setAttribute('aria-label','A wird zuerst negiert; danach verknüpft ein OR-Gatter nicht A mit B');
+      wire('M10 29 H70');text(6,23,'A');block(70,10,70,38,'NOT');wire('M140 29 H207');wire('M10 70 H207');text(6,84,'B');
+      block(207,17,70,50,'OR');wire('M277 42 H344');text(320,33,'Y');
+      return svg;
+    }
+    return svg;
+  }
   function addExample(box,station){
     const example=examples[level+'-'+station];
     if(!example)return;
@@ -68,6 +112,7 @@
     const text=document.createElement('p');text.textContent=example.text;
     card.append(title,text);
     if(example.gate)card.append(gateDiagram(example.gate));
+    if(example.visual)card.append(specialDiagram(example.visual));
     box.append(card);
   }
   function progress(questions,message=''){

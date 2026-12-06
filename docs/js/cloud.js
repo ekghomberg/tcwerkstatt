@@ -46,6 +46,8 @@ case 'linefollower/lessons':if(role!=='teacher')throw error('Nur Lehrkräfte.',4
 case 'linefollower/release':if(role!=='teacher')throw error('Nur Lehrkräfte.',403);return rpc('tw_linefollower_release',{p_course:course,p_student:data.id,p_release:data.release,p_revision:data.revision});
 case 'wp/detail':return rpc('tw_wp_detail',{p_student:data?.id||null});
 case 'wp/list':return rpc('tw_wp_list',{p_course:course});
+case 'wp/materialOverview':return rpc('tw_wp_material_overview',{p_course:data?.courseId||course});
+case 'wp/purchaseSave':return rpc('tw_wp_purchase_save',{p_course:data.courseId,p_cart:data.cart,p_revision:data.revision});
 case 'wp/save':return rpc('tw_wp_save',{p_state:data.state,p_revision:data.revision});
 case 'wp/photoAdd':return rpc('tw_wp_photo_add',{p_phase:data.phase,p_caption:data.caption,p_jpeg:data.jpeg,p_revision:data.revision});
 case 'wp/photoDelete':return rpc('tw_wp_photo_delete',{p_photo:data.id,p_revision:data.revision});

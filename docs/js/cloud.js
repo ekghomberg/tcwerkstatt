@@ -10,7 +10,33 @@ function read(){try{return JSON.parse(storage.getItem(authKey)||'null')}catch{re
 function store(s){session=s;try{if(s)storage.setItem(authKey,JSON.stringify(s));else storage.removeItem(authKey)}catch{throw error('Browserspeicher nicht verfügbar. Bitte normales Browserfenster verwenden.',503)}}
 async function request(path,{method='GET',body,token}={}){if(!configured)throw error('Cloud noch nicht eingerichtet.',503);let res;try{res=await fetch(url+path,{method,headers:{apikey:key,...(token?{Authorization:'Bearer '+token}:{}),...(body===undefined?{}:{'Content-Type':'application/json'})},body:body===undefined?undefined:JSON.stringify(body),cache:'no-store',signal:AbortSignal.timeout(12000)})}catch{throw error('Cloud nicht erreichbar.',503)}let data;try{data=await res.json()}catch{data={}}if(!res.ok){const msg=data.msg||data.message||data.error_description||'Anfrage fehlgeschlagen.';throw error(msg,msg.includes('TW_CONFLICT')?409:msg.includes('TW_SESSION')?401:msg.includes('TW_FORBIDDEN')?403:res.status)}return data}
 async function sign(path,body){const data=await request('/auth/v1/'+path,{method:'POST',body});if(!data.access_token||!data.refresh_token)throw error('Keine gültige Anmeldung.',401);store({...data,expires_at:Math.floor(Date.now()/1000)+(data.expires_in||3600)});return session}
-async function auth(){if(refreshTask)return refreshTask;const refresh=async()=>{session=read();if(!session)throw error('Bitte anmelden.',401);if(session.expires_at>Date.now()/1000+60)return session;try{return await sign('token?grant_type=refresh_token',{refresh_token:session.refresh_token})}catch(e){if([400,401,403].includes(e.status)){store(null);throw error('Sitzung abgelaufen. Bitte Lernbericht sichern.',401)}throw e}};refreshTask=(navigator.locks?navigator.locks.request(authKey,refresh):refresh()).finally(()=>refreshTask=null);return refreshTask}
+async function auth(){
+ if(refreshTask)return refreshTask;
+ const refresh=async()=>{
+  let saved=read();if(!saved)throw error('Bitte anmelden.',401);
+  session=saved;
+  if(saved.expires_at>Date.now()/1000+60)return saved;
+  try{return await sign('token?grant_type=refresh_token',{refresh_token:saved.refresh_token})}
+  catch(e){
+   // A concurrent tab may already have rotated the refresh token. Never discard it.
+   const latest=read();
+   if(latest&&latest.refresh_token!==saved.refresh_token){
+    session=latest;
+    if(latest.expires_at>Date.now()/1000+60)return latest;
+    try{return await sign('token?grant_type=refresh_token',{refresh_token:latest.refresh_token})}catch(next){e=next}
+   }
+   if([400,401,403].includes(e.status)){
+    if(role==='teacher'){store(null);throw error('Sitzung abgelaufen. Bitte erneut anmelden.',401)}
+    // Keep the anonymous pupil identity. A replacement signup would create a different account.
+    throw Object.assign(error('Deine bestehende Anmeldung konnte nicht erneuert werden. Versuche es erneut oder wende dich an deine Lehrkraft. Nicht neu registrieren.',401),{code:'TW_STUDENT_SESSION'})
+   }
+   throw e
+  }
+ };
+ refreshTask=(navigator.locks?navigator.locks.request(authKey,refresh):refresh()).finally(()=>refreshTask=null);
+ return refreshTask
+}
+async function rememberDevice(){if(role!=='student')return false;try{if(!navigator.storage?.persist)return false;return (await navigator.storage.persisted?.())||await navigator.storage.persist()}catch{return false}}
 async function rest(path,method='GET',body){const s=await auth();return request('/rest/v1/'+path,{method,body,token:s.access_token})}
 const rpc=(name,body={})=>rest('rpc/'+name,'POST',body);
 async function logout(){const s=read();if(s){try{const a=await auth();await request('/auth/v1/logout?scope=local',{method:'POST',token:a.access_token})}catch(e){if(e.status!==401)throw e}}store(null);course=null}
@@ -18,10 +44,10 @@ async function questions(){if(!questionCache){const res=await fetch('../module/b
 function metrics(s,q){const entries=Object.entries(q), correct=n=>entries.filter(([k,m])=>m.station===n).every(([k,m])=>s.answers[k]===m.correct);return {done:[correct(1),Object.values(s.labs).every(l=>l.records.length>=4&&l.hypothesis.trim()&&l.conclusion.trim()),correct(3),Object.values(s.models).some(m=>m.built&&m.entry.trim()&&m.exit.trim()&&m.process.trim()),correct(5)].map(Boolean),firstCorrect:entries.filter(([k,m])=>s.first[k]===m.correct).length,firstAnswered:Object.keys(s.first).length,currentCorrect:entries.filter(([k,m])=>s.answers[k]===m.correct).length,currentAnswered:Object.keys(s.answers).length}}
 const studentRow=r=>({identity:{id:r.id,name:r.name,labVariant:r.lab_variant??0},state:r.state,revision:r.revision});
 async function wpAI(body){if(role!=='teacher')throw error('Nur Lehrkräfte.',403);const a=await auth();let res;try{res=await fetch(url+'/functions/v1/tw-wp-ai-review',{method:'POST',headers:{apikey:key,Authorization:'Bearer '+a.access_token,'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store',signal:AbortSignal.timeout(105000)})}catch{throw error('KI-Dienst nicht erreichbar.',503)}let data;try{data=await res.json()}catch{throw error('Ungültige KI-Antwort.',502)}if(!res.ok)throw error(data.error||data.message||'KI-Anfrage fehlgeschlagen.',res.status);return data}
-TW.cloud={wpAI,configured,hasSession:()=>!!read(),participantKey:()=>{const id=read()?.user?.id;return typeof id==='string'?id:''},forgetLocal:()=>store(null),setCourse:id=>course=id,metrics,questions};
+TW.cloud={wpAI,configured,rememberDevice,resumeSession:async()=>{await auth();return true},hasSession:()=>!!read(),participantKey:()=>{const id=read()?.user?.id;return typeof id==='string'?id:''},forgetLocal:()=>store(null),setCourse:id=>course=id,metrics,questions};
 TW.api=async(path,data)=>{switch(path){
 case 'status':return {live:configured};
-case 'student/login':{if(!read())await sign('signup',{data:{}});const r=await rpc('tw_join_v53',{p_name:data.name,p_code:data.code});if(!r)throw error('Kurscode ungültig, Kurs geschlossen oder zu viele Versuche.',403);return studentRow(r)}
+case 'student/login':{if(!read())await sign('signup',{data:{}});const r=await rpc('tw_join_v53',{p_name:data.name,p_code:data.code});if(!r)throw error('Kurscode ungültig, Kurs geschlossen oder zu viele Versuche.',403);void rememberDevice();return studentRow(r)}
 case 'student/me':{const s=await auth();const r=await rest('tw_students?select=id,name,state,revision,lab_variant&id=eq.'+encodeURIComponent(s.user.id));if(r.length!==1)throw error('Keine aktive Schülersitzung.',401);return studentRow(r[0])}
 case 'student/save':return rpc('tw_save',{p_state:data.state,p_revision:data.revision});
 case 'student/logout':return logout();

@@ -13,6 +13,7 @@ function mount({host,detail,courseId,names,isCurrent,applyPhase,appendFeedback,s
  host.replaceChildren();
  const summary=el('section',null,'wp-ai ai-overview');
  summary.append(el('h3','KI-Punktvorschläge je Projektphase'));
+ const startButton=btn('KI-Punktvorschläge berechnen',()=>{panel.open=true;panel.scrollIntoView({block:'start',behavior:'smooth'});check()});summary.append(startButton);
  const scoreGrid=el('div',null,'ai-score-grid'),scoreStatus=el('p','Noch keine KI-Analyse für diesen Projektstand.','ai-status');
  const all=btn('Alle vollständigen Vorschläge in Entwurf übernehmen',()=>{
    const out=cache.get(key);if(!out||!isCurrent())return;
@@ -31,7 +32,7 @@ function mount({host,detail,courseId,names,isCurrent,applyPhase,appendFeedback,s
  }
  updateSummary(cache.get(key)||null);
  const panel=el('details',null,'wp-ai');host.append(panel);
- panel.append(el('summary','✦ KI-Bewertungsassistent · Texte und Skizzen'));
+ panel.append(el('summary','✦ Unterlagen prüfen und KI-Analyse starten'));
  const intro=el('p','Echte KI-Analyse durch einen externen KI-Dienst. Prüfe die anonymisierte Vorschau vor dem Senden. Nur ausgewählte Unterlagen werden übermittelt; keine automatische Note oder Freigabe.','small');panel.append(intro);
  panel.open=!cache.has(key);
  const status=el('p','KI-Verfügbarkeit wird geprüft …','ai-status');status.setAttribute('role','status');panel.append(status);
@@ -63,7 +64,7 @@ function mount({host,detail,courseId,names,isCurrent,applyPhase,appendFeedback,s
  const confLabel=el('label',null,'field'),confirmed=el('input');confirmed.type='checkbox';confLabel.append(confirmed,document.createTextNode(' Ich habe Text und ausgewählte Bilder geprüft, personenbezogene Angaben entfernt und die Nutzung des externen KI-Dienstes für diesen Vorgang freigegeben.'));body.append(confLabel);
  body.addEventListener('input',e=>{if(e.target!==confirmed)confirmed.checked=false});
  const results=el('div');let running=false;
- const run=btn('KI-Analyse starten',async()=>{
+ const run=btn('Punktvorschläge jetzt berechnen',async()=>{
    if(running||!isCurrent())return;
    if(!confirmed.checked){status.textContent='Bitte Anonymisierung und Freigabe bestätigen.';return}
    const chosen=photos.filter(p=>p.select.checked);if(chosen.length>3){status.textContent='Maximal drei Bilder auswählen.';return}

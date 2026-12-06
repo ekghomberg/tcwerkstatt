@@ -45,7 +45,7 @@ function mount({host,openStudent,refresh}){
  const groupHost=el('div',null,'mat-groups'),nav=el('div',null,'mat-nav'),detail=el('div',null,'mat-detail'),docPane=el('div',null,'mat-pane'),textPane=el('div',null,'mat-pane');detail.append(docPane,textPane);panels.groups.append(groupHost,nav,detail);
  const search=el('input');search.className='formfield';search.type='search';search.placeholder='Material oder Gruppe suchen …';const candidateHost=el('div');panels.materials.append(el('h3','Materialien aller Gruppen'),el('p','Nur exakt gleichlautende Angaben werden zusammengefasst. Ähnliche Bauteile mit unterschiedlichen Spannungen oder Maßen bleiben getrennt. Mengen selbst prüfen.','mat-muted'),search,candidateHost);
  const cartInfo=el('p','','mat-muted'),saveInfo=el('p','','mat-save'),total=el('p','','mat-money'),cartActions=el('div',null,'mat-actions');
- const add=btn('+ Material',()=>{if(!loaded)return;cart.push({id:uuid(),name:'',quantity:null,unit:'Stück',status:'open',price:null,url:'',source:''});touch();renderCart()});
+ const add=btn('+ Material',()=>{if(!loaded||saving)return;cart.push({id:uuid(),name:'',quantity:null,unit:'Stück',status:'open',price:null,url:'',source:''});touch();renderCart()});
  const saveBtn=btn('Einkaufsliste speichern',save,'');const importBtn=btn('Alte lokale Liste übernehmen',importLocal);const discard=btn('Serverstand neu laden',()=>{if(dirty&&!confirm('Ungespeicherte Änderungen verwerfen?'))return;dirty=false;conflict=false;drafts.delete(courseId);loaded=false;loadMeta(true)});
  const xls=btn('Excel · Bestellliste',()=>TW.exportGrade.xlsx('WP1-Bestellliste.xlsx',exportRows())),pdf=btn('PDF · Bestellliste',()=>TW.exportGrade.print('WP1 · Bestellliste · '+courseTitle,exportRows()));
  cartActions.append(saveBtn,add,importBtn,discard,xls,pdf);panels.cart.append(el('h3','Bestellplanung'),cartInfo,saveInfo,cartActions);
@@ -56,21 +56,21 @@ function mount({host,openStudent,refresh}){
  function remember(){if(courseId&&dirty)drafts.set(courseId,{cart:JSON.parse(JSON.stringify(cart)),revision})}
  function touch(){dirty=true;remember();renderSave()}
  function showTab(id){activeTab=id;for(const k of Object.keys(panels)){panels[k].hidden=k!==id;tabButtons[k].setAttribute('aria-pressed',String(k===id))}if(id==='groups')renderGroups();else if(id==='materials')renderCandidates();else renderCart()}
- function resetCourse(course){remember();courseId=course.id;courseTitle=course.title;meta={roster:[],baseline:{},metadata:{}};cart=[];revision=0;loaded=false;dirty=false;saving=false;conflict=false;fetching=false;lastFetch=0;loadGeneration++;docGeneration++;docsCache.clear();docKey='';docItems=[];activeGroup='';signature='';loadError='';showTab('groups')}
+ function resetCourse(course){remember();courseId=course.id;courseTitle=course.title;rows=[];meta={roster:[],baseline:{},metadata:{}};cart=[];revision=0;loaded=false;dirty=false;saving=false;conflict=false;fetching=false;lastFetch=0;loadGeneration++;docGeneration++;docsCache.clear();docKey='';docItems=[];activeGroup='';signature='';loadError='';showTab('groups')}
  async function loadMeta(force=false){
    if(!courseId||fetching||(!force&&Date.now()-lastFetch<15000))return;
    const id=courseId,gen=++loadGeneration;fetching=true;lastFetch=Date.now();
    try{
     const out=await TW.api('wp/materialOverview',{courseId:id});
     if(id!==courseId||gen!==loadGeneration)return;
-    const prev=JSON.stringify([meta.roster,meta.baseline_at,meta.metadata]);
+    const prev=JSON.stringify([meta.roster,meta.baseline_at,meta.metadata]);const wasLoaded=loaded;
     meta=out;loadError='';
     if(!loaded){
       const draft=drafts.get(id);cart=draft?draft.cart:out.cart||[];revision=draft?draft.revision:Number(out.revision)||0;dirty=!!draft;conflict=!!draft&&revision!==Number(out.revision);loaded=true;renderCart()
-    }else if(Number(out.revision)!==revision&&!saving){
+    }else if(Number(out.revision)>revision&&!saving){
       if(dirty)conflict=true;else{cart=out.cart||[];revision=Number(out.revision)||0;conflict=false;renderCart()}
     }
-    renderSave();if(prev!==JSON.stringify([meta.roster,meta.baseline_at,meta.metadata]))renderSource()
+    renderSave();if(!wasLoaded||prev!==JSON.stringify([meta.roster,meta.baseline_at,meta.metadata]))renderSource()
    }catch(e){if(id===courseId&&gen===loadGeneration){loadError=e.message;renderSave();renderSource()}}
    finally{if(id===courseId&&gen===loadGeneration)fetching=false}
  }
@@ -100,8 +100,8 @@ function mount({host,openStudent,refresh}){
  }
  function candidates(){return aggregate(groups())}
  function inCart(name){return cart.some(r=>norm(r.name)===norm(name))}
- function addMaterial(name,source){if(!loaded||inCart(name))return;cart.push({id:uuid(),name:name.slice(0,600),quantity:null,unit:'Stück',status:'open',price:null,url:'',source:source.slice(0,500)});touch();if(activeTab==='groups')renderText(groups().find(g=>g.id===activeGroup));else if(activeTab==='materials')renderCandidates()}
- function materialLine(name,source,sub){const r=el('div',null,'mat-line'),copy=el('div');copy.append(el('strong',name));if(sub)copy.append(el('div',sub,'mat-muted'));const b=btn(inCart(name)?'In Liste':'+ Einkauf',()=>addMaterial(name,source));b.disabled=!loaded||inCart(name);r.append(copy,b);return r}
+ function addMaterial(name,source){if(!loaded||saving||inCart(name))return;cart.push({id:uuid(),name:name.slice(0,600),quantity:null,unit:'Stück',status:'open',price:null,url:'',source:source.slice(0,500)});touch();if(activeTab==='groups')renderText(groups().find(g=>g.id===activeGroup));else if(activeTab==='materials')renderCandidates()}
+ function materialLine(name,source,sub){const r=el('div',null,'mat-line'),copy=el('div');copy.append(el('strong',name));if(sub)copy.append(el('div',sub,'mat-muted'));const b=btn(inCart(name)?'In Liste':'+ Einkauf',()=>addMaterial(name,source));b.disabled=!loaded||saving||inCart(name);r.append(copy,b);return r}
  function renderText(g){
    if(!g)return;textPane.replaceChildren(el('h3','Digitale Materialliste'));
    const state=groupStatus(g,meta);textPane.append(el('p',state.text,'mat-'+state.kind));
@@ -137,7 +137,7 @@ function mount({host,openStudent,refresh}){
  search.oninput=renderCandidates;
  const amount=r=>Number.isFinite(r.price)&&Number.isFinite(r.quantity)&&r.quantity>=0&&r.price>=0?Math.round(r.quantity*r.price*100)/100:null;
  function totals(){const buying=cart.filter(r=>r.status==='buy'&&r.name.trim()),unknown=buying.filter(r=>amount(r)===null).length;total.textContent='Bekannte Bestellkosten: '+money(buying.reduce((s,r)=>s+(amount(r)||0),0))+(unknown?' · '+unknown+' Position(en) ohne vollständige Mengen-/Preisangabe':'');cartInfo.textContent=cart.length+' Positionen · '+buying.length+' zu bestellen · '+cart.filter(r=>r.status==='open').length+' ungeprüft. Mengen werden nicht geraten.';xls.disabled=pdf.disabled=!buying.length;renderSave()}
- function renderSave(){saveBtn.disabled=!loaded||!dirty||saving||conflict;add.disabled=!loaded;importBtn.disabled=!loaded||saving;discard.disabled=saving||fetching;saveInfo.textContent=saving?'Speichert in Supabase …':conflict?'Konflikt: Auf einem anderen Gerät wurde gespeichert. Exportiere deine Liste zur Sicherung und lade den Serverstand neu.':loadError?'Cloud-Fehler: '+loadError:!loaded?'Einkaufsliste wird aus Supabase geladen …':dirty?'Ungespeicherte Änderungen – bitte speichern.':meta.saved_at?'In Supabase gespeichert: '+date(meta.saved_at):'Bereit · Einkaufsliste wird geräteübergreifend in Supabase gespeichert.'}
+ function renderSave(){saveBtn.disabled=!loaded||!dirty||saving||conflict;add.disabled=!loaded||saving;importBtn.disabled=!loaded||saving;discard.disabled=saving||fetching;saveInfo.textContent=saving?'Speichert in Supabase …':conflict?'Konflikt: Auf einem anderen Gerät wurde gespeichert. Exportiere deine Liste zur Sicherung und lade den Serverstand neu.':loadError?'Cloud-Fehler: '+loadError:!loaded?'Einkaufsliste wird aus Supabase geladen …':dirty?'Ungespeicherte Änderungen – bitte speichern.':meta.saved_at?'In Supabase gespeichert: '+date(meta.saved_at):'Bereit · Einkaufsliste wird geräteübergreifend in Supabase gespeichert.'}
  function renderCart(){
    tbody.replaceChildren();for(const r of cart){
      const tr=el('tr');let cost;
@@ -163,7 +163,7 @@ function mount({host,openStudent,refresh}){
  function exportRows(){const selected=cart.filter(r=>r.status==='buy'&&r.name.trim());return [['Material','Gruppe(n)','Menge','Einheit','Einzelpreis EUR','Gesamt EUR','Produktlink'],...selected.map(r=>[r.name,r.source||'',r.quantity??'',r.unit,r.price??'',amount(r)??'offen',r.url||'']),['Bekannte Bestellkosten','','','','',selected.reduce((s,r)=>s+(amount(r)||0),0)],['Positionen ohne vollständigen Preis / Menge',selected.filter(r=>amount(r)===null).length]]}
  window.addEventListener('beforeunload',e=>{if(dirty||drafts.size){e.preventDefault();e.returnValue=''}});
  showTab('groups');renderCart();
- return {update,hasUnsaved:()=>dirty||drafts.size>0,clear:()=>{courseId='';rows=[];cart=[];meta={roster:[],baseline:{},metadata:{}};loaded=false;dirty=false;drafts.clear();docsCache.clear();docGeneration++;loadGeneration++;docKey='';docItems=[];zoom.removeAttribute('src');if(dialog.open)dialog.close();root.replaceChildren()}}
+ return {update,isSaving:()=>saving,hasUnsaved:()=>dirty||drafts.size>0,clear:()=>{courseId='';rows=[];cart=[];meta={roster:[],baseline:{},metadata:{}};loaded=false;dirty=false;drafts.clear();docsCache.clear();docGeneration++;loadGeneration++;docKey='';docItems=[];zoom.removeAttribute('src');if(dialog.open)dialog.close();root.replaceChildren()}}
 }
 window.TW.wpMaterial={mount,groupRows,split,aggregate,groupStatus};
 })();

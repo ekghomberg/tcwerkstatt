@@ -11,14 +11,15 @@ function makeLevelChecks(){
 }
 function currentLevels(){return Array.from(document.querySelectorAll('input[name=levels]:checked')).map(x=>Number(x.value))}
 function fillCourse(){
- if(!course)return;
+ if(!course){window.TWQR?.clear();return;}
+ window.TWQR?.setCourse(course,'../index.html','courseSelect');
  $('courseCode').value=course.code||'';$('courseOpen').checked=!!course.open;
  document.querySelectorAll('input[name=levels]').forEach(x=>x.checked=(course.levels||[]).includes(Number(x.value)));
  window.TW.cloud.setCourse(course.id);loadOverview();loadFeedback(true);
 }
 async function loadCourses(chooseId){
  courses=await window.TW.api('logic/courses');const select=$('courseSelect');select.replaceChildren();
- if(!Array.isArray(courses)||!courses.length){course=null;app.classList.remove('hidden');loginPanel.classList.add('hidden');say('overviewStatus','Es ist noch kein eigener Kurs angelegt.','');return}
+ if(!Array.isArray(courses)||!courses.length){window.TWQR?.clear();course=null;app.classList.remove('hidden');loginPanel.classList.add('hidden');say('overviewStatus','Es ist noch kein eigener Kurs angelegt.','');return}
  courses.forEach(c=>{const o=document.createElement('option');o.value=c.id;o.textContent=c.title+' · '+c.code;select.append(o)});
  course=courses.find(c=>c.id===chooseId)||courses[0];select.value=course.id;fillCourse();
  loginPanel.classList.add('hidden');app.classList.remove('hidden');
@@ -160,7 +161,7 @@ $('lessonForm').addEventListener('submit',async e=>{e.preventDefault();if(!cours
 $('refreshButton').onclick=loadOverview;$('exportButton').onclick=exportCsv;$('refreshFeedbackButton').onclick=()=>loadFeedback(false);$('closeReview').onclick=()=>{$('reviewPanel').classList.add('hidden');reviewContext=null};
 $('lockdownSolutionButton').addEventListener('click',async()=>{const b=$('lockdownSolutionButton');if(!course){say('teacherMaterialStatus','Wähle zuerst einen Kurs.','error');return}b.disabled=true;say('teacherMaterialStatus','Musterlösung wird geladen …');try{const key=await window.TW.api('logic/teacherMaterial',{course:course.id,activity:'teacher-key'});const box=$('lockdownSolution');box.replaceChildren();const h=document.createElement('h3');h.textContent=key.title;box.append(h);const lines=['Minterme: Σm('+key.minterms.join(', ')+')',key.equation,'Gruppen: '+key.groups.join(' · '),'Schaltung: '+key.circuit.join(' → '),key.sequence];lines.forEach(text=>{const p=document.createElement('p');p.textContent=text;box.append(p)});const list=document.createElement('ol');(key.flow||[]).forEach(text=>{const li=document.createElement('li');li.textContent=text;list.append(li)});box.append(list);box.classList.remove('hidden');say('teacherMaterialStatus','Musterlösung geladen.','success')}catch(err){say('teacherMaterialStatus',err.message||'Musterlösung konnte nicht geladen werden.','error')}finally{b.disabled=false}});
 $('saveDraft').onclick=()=>saveReview(false);$('publishGrade').onclick=()=>saveReview(true);$('withdrawGrade').onclick=async()=>{if(!reviewContext||!window.confirm('Freigabe dieser Note zurücknehmen?'))return;await saveReview(false)};
-$('logoutButton').onclick=async()=>{try{await window.TW.api('teacher/logout')}catch{}app.classList.add('hidden');loginPanel.classList.remove('hidden');$('password').value=''};
+$('logoutButton').onclick=async()=>{window.TWQR?.clear();try{await window.TW.api('teacher/logout')}catch{}app.classList.add('hidden');loginPanel.classList.remove('hidden');$('password').value=''};
 window.setInterval(()=>{if(course&&!app.classList.contains('hidden'))loadFeedback(true)},15000);
 makeLevelChecks();
 const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());$('lessonDate').value=d.toISOString().slice(0,10);

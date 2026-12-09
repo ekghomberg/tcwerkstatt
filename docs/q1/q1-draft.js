@@ -1,0 +1,10 @@
+'use strict';
+(()=>{const mem=new Map();let notice;
+function key(scope){try{const p=window.TW?.cloud?.participantKey?.(),c=localStorage.getItem('logic:q1-course');return p&&c?'logic:q1:autosave:v1:'+p+':'+c+':'+scope:null}catch{return null}}
+function label(text,bad=false){if(!notice){notice=document.createElement('span');notice.id='q1DraftStatus';notice.setAttribute('role','status');notice.style.cssText='display:block;font:12px system-ui;color:#246b47;text-align:right;margin:2px 0 5px';const root=document.querySelector('main')||document.body;root.prepend(notice)}notice.textContent=text;notice.style.color=bad?'#a12e35':'#246b47'}
+function read(scope,fallback={}){const k=key(scope);if(!k)return fallback;try{const v=localStorage.getItem(k);return v===null?(mem.get(k)??fallback):JSON.parse(v)}catch{return mem.get(k)??fallback}}
+function write(scope,value,{quiet=false}={}){const k=key(scope);if(!k){if(!quiet)label('Nicht dauerhaft gespeichert – bitte anmelden.',true);return false}mem.set(k,value);try{localStorage.setItem(k,JSON.stringify(value));if(!quiet)label('✓ Eingaben auf diesem Gerät gespeichert');return true}catch{if(!quiet)label('Speicher nicht verfügbar – diese Seite nicht schließen!',true);return false}}
+function fields(scope,elements){const arr=Array.from(elements),stored=read(scope,{});arr.forEach((e,i)=>{const id=e.id||'field-'+i;if(Object.hasOwn(stored,id)){if(e.type==='checkbox'||e.type==='radio')e.checked=!!stored[id];else e.value=stored[id]}});function save(){const result={};arr.forEach((e,i)=>{result[e.id||'field-'+i]=e.type==='checkbox'||e.type==='radio'?e.checked:e.value});write(scope,result)}arr.forEach(e=>{e.addEventListener('input',save);e.addEventListener('change',save)});return save}
+function restored(){label('✓ Gespeicherter Arbeitsstand wiederhergestellt')}
+window.Q1Draft={read,write,fields,restored,label};
+})();

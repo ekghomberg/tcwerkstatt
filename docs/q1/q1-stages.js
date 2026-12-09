@@ -15,6 +15,11 @@ function mount(root,stages,labels,{initial=0,after=null,assessment=false}={}){
  window.addEventListener('hashchange',()=>{const index=stages.findIndex(s=>s.id===decodeURIComponent(location.hash.slice(1)));if(index>=0)show(index,true)});
 }
 function start(){const body=document.body,main=$('main');if(!main)return;
+ if(body.classList.contains('q1-teacher')){
+   const root=$('#teacherApp');if(!root)return;
+   const sections=Array.from(root.children).filter(n=>n.tagName==='SECTION'&&n.id!=='reviewPanel');
+   mount(root,sections,['Kurs & Anmeldelinks','Material','Unterrichtsstunden','Leistungen & XP','Rückmeldungen'],{initial:3});return;
+ }
  if(body.classList.contains('q1-assessment')){
    const root=$('#tasks');if(!root)return;
    const attach=()=>{const tasks=Array.from(root.children).filter(n=>n.classList.contains('task'));if(tasks.length>1)mount(root,tasks,tasks.map((_,i)=>String(i+1)),{assessment:true})};

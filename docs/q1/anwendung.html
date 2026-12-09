@@ -52,11 +52,13 @@ function drawSolution(s){
 $('task').onchange=load;
 $('check').onclick=async()=>{
  const outputs=[...$('table').querySelectorAll('select')].map(x=>x.value),equation=$('equation').value.trim();
- if(!outputs.some(x=>x==='0'||x==='1')&&!equation){$('result').textContent='Gib zuerst mindestens einen Tabellenwert oder eine Gleichung ein.';return}
+ if(outputs.some(x=>x!=='0'&&x!=='1')||!equation){$('result').textContent='Fülle zuerst die gesamte Wahrheitstabelle aus und gib eine Gleichung ein.';return}
  const b=$('check');b.disabled=true;$('result').textContent='Antwort wird geprüft …';
  try{
   const result=await window.TW.api('logic/trainingSolution',{level:2,activity:current.id,course:localStorage.getItem('logic:q1-course'),response:{outputs,equation}});
   $('result').textContent=result.correct+' / '+result.total+' Tabellenwerte korrekt.';
+  window.Q1Hints?.result('circuit:'+current.id,result.correct===result.total,$('result'),'Markiere in der Aufgabenbeschreibung die gleichzeitig notwendigen Bedingungen und die Alternativen. Prüfe jede Zeile einzeln.','Berechne zuerst das Ergebnis der ersten Verknüpfung. Berücksichtige danach den dritten Eingang und eine mögliche Negation.');
+  if(result.correct!==result.total){$('solutionDetails').hidden=true;$('solutionDetails').classList.add('hidden');return;}
   $('solution').textContent=result.solution.equation+' · '+result.solution.explanation;
   drawSolution(result.solution);
   $('solutionDetails').hidden=false;$('solutionDetails').classList.remove('hidden');$('solutionDetails').open=true;

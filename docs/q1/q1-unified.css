@@ -99,7 +99,7 @@ table{border-collapse:collapse;max-width:100%;margin:7px auto}td,th{padding:4px 
 .q1-teacher .bar{min-height:40px;padding:4px 10px;gap:6px}
 .q1-teacher .bar nav a:not(.brand){min-height:30px;padding:4px 8px;font-size:.78rem}
 .q1-teacher main.wrap{max-width:none;width:100%;padding:5px 8px;box-sizing:border-box}
-.q1-teacher #teacherApp>.q1-stage-nav{margin:0 0 5px;padding:3px;gap:4px;border-radius:7px;position:sticky;top:0;z-index:6}
+.q1-teacher #teacherApp>.q1-stage-nav{margin:0 0 5px;padding:3px;gap:4px;border-radius:7px;position:relative;z-index:4}
 .q1-teacher #teacherApp>.q1-stage-nav button{min-height:34px;padding:5px 7px;font-size:.83rem;border-radius:5px}
 .q1-teacher #teacherApp>.q1-stage-controls{display:none}
 .q1-teacher #teacherApp>#performancePanel{margin:0;padding:5px 7px;border-radius:8px;box-shadow:none}

@@ -68,21 +68,21 @@
   function specialDiagram(kind){
     const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
     const add=(tag,attrs,text)=>{const n=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v));if(text)n.textContent=text;svg.append(n);return n};
-    const wire=d=>add('path',{d,stroke:'#9bb2ca','stroke-width':'2',fill:'none'});
-    const block=(x,y,w,h,label)=>{add('rect',{x,y,width:w,height:h,rx:6,fill:'#203c56',stroke:'#70d7f0','stroke-width':'2'});add('text',{x:x+w/2,y:y+h/2+5,'text-anchor':'middle',fill:'#eef5ff','font-size':'13','font-weight':'700'},label)};
-    const text=(x,y,value,size=12)=>add('text',{x,y,fill:'#c8d8e8','font-size':size},value);
+    const wire=d=>add('path',{d,stroke:'#557660','stroke-width':'2',fill:'none'});
+    const block=(x,y,w,h,label)=>{const neg=label==='NOT',bw=w-(neg?10:0),symbol=({AND:'&',NAND:'&',OR:'≥1',NOR:'≥1',XOR:'=1',XNOR:'=1',NOT:'1'})[label]||label;add('rect',{x,y,width:bw,height:h,fill:'#e2eee1',stroke:'#174d36','stroke-width':'2'});add('text',{x:x+bw/2,y:y+h/2+5,'text-anchor':'middle',fill:'#174d36','font-size':'13','font-weight':'700'},symbol);if(neg)add('circle',{cx:x+w-5,cy:y+h/2,r:5,fill:'#ffffff',stroke:'#174d36','stroke-width':'2'})};
+    const text=(x,y,value,size=12)=>add('text',{x,y,fill:'#345b41','font-size':size},value);
     svg.setAttribute('class','gate-example wide-example');svg.setAttribute('role','img');
     if(kind==='nand-inverter'){
       svg.setAttribute('viewBox','0 0 270 82');svg.setAttribute('aria-label','A teilt sich auf beide Eingänge eines NAND-Gatters auf; der Ausgang ist nicht A');
       wire('M12 41 H42 V23 H82 M42 41 V59 H82');block(82,13,80,56,'NAND');
-      add('circle',{cx:169,cy:41,r:5,fill:'#101827',stroke:'#70d7f0','stroke-width':'2'});wire('M174 41 H244');text(7,37,'A');text(207,34,'¬A',13);
+      add('circle',{cx:167,cy:41,r:5,fill:'#ffffff',stroke:'#174d36','stroke-width':'2'});wire('M172 41 H244');text(7,37,'A');text(207,34,'¬A',13);
       return svg;
     }
     if(kind==='demorgan'){
       svg.setAttribute('viewBox','0 0 440 118');svg.setAttribute('aria-label','Vergleich der gleichwertigen Schaltungen NAND mit A und B sowie NOT A oder NOT B');
       text(10,14,'NAND: ¬(A·B)',12);text(222,14,'NOT A + NOT B',12);
       wire('M10 44 H51 M10 82 H51');text(10,40,'A');text(10,96,'B');block(51,34,72,58,'AND');
-      wire('M123 63 H145');add('circle',{cx:151,cy:63,r:5,fill:'#101827',stroke:'#70d7f0','stroke-width':'2'});wire('M156 63 H204');text(165,53,'Y');
+      add('circle',{cx:128,cy:63,r:5,fill:'#ffffff',stroke:'#174d36','stroke-width':'2'});wire('M133 63 H204');text(165,53,'Y');
       wire('M220 42 H256 M220 82 H256');text(220,38,'A');text(220,96,'B');block(256,29,44,28,'NOT');block(256,68,44,28,'NOT');
       wire('M300 43 H322 V52 H332 M300 82 H322 V74 H332');block(332,40,58,46,'OR');wire('M390 63 H428');text(402,53,'Y');
       return svg;

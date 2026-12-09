@@ -86,7 +86,9 @@ case 'logic/gradeMy':return rpc('logic_grade_my',{p_course:data.course||null});
 case 'logic/start':return rpc('logic_start',{p_lesson:data.lesson});
 case 'logic/submit':return rpc('logic_submit',{p_assignment:data.assignment,p_answers:data.answers});
 case 'logic/xpQuestion':return rpc('logic_xp_question',{p_level:data.level,p_station:data.station,p_course:data.course});
-case 'logic/xpAnswer':return rpc('logic_xp_answer',{p_level:data.level,p_station:data.station,p_answer:data.answer,p_course:data.course});
+case 'logic/xpAnswer':{const args={p_level:data.level,p_station:data.station,p_answer:data.answer,p_course:data.course};return Number.isFinite(data.seconds)?rpc('logic_xp_answer_timed',{...args,p_seconds:Math.max(0,Math.min(7200,Math.round(data.seconds)))}):rpc('logic_xp_answer',args)}
+case 'logic/kvChallenge':return rpc('logic_kv_challenge',{p_course:data.course,p_groups:data.groups,p_terms:data.terms,p_answers:data.answers,p_seconds:data.seconds});
+case 'logic/gateCheck':return rpc('logic_gate_check',{p_course:data.course,p_gate:data.gate,p_outputs:data.outputs,p_seconds:data.seconds});
 case 'logic/trainingSolution':return rpc('logic_training_solution',{p_level:data.level,p_activity:data.activity,p_course:data.course,p_response:data.response});
 case 'logic/trainingCheck':return rpc('logic_training_check',{p_level:data.level,p_activity:data.activity,p_course:data.course,p_response:data.response});
 case 'logic/trainingPreview':return rpc('logic_training_preview',{p_course:data.course,p_inputs:data.inputs});

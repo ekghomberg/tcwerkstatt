@@ -9,6 +9,9 @@
   const participant=window.TW.cloud?.participantKey?.()||'device';
   const xpLine=document.getElementById('xp'+suffix);
   const names=['Discover','Training','Challenge','Deep Dive','Boss Mission'];
+  let activeStation=-1, seconds=Array(5).fill(0), lastTick=performance.now(), lastAction=Date.now();
+  ['pointerdown','keydown','touchstart'].forEach(n=>document.addEventListener(n,()=>lastAction=Date.now(),{passive:true}));
+  setInterval(()=>{const now=performance.now();if(activeStation>=0&&!document.hidden&&document.hasFocus()&&Date.now()-lastAction<60000)seconds[activeStation]=Math.min(7200,seconds[activeStation]+Math.min(2,(now-lastTick)/1000));lastTick=now},1000);
   const paths={1:'anwendung.html',2:'lockdown/index.html',3:'speicher.html'};
   const examples={
     '1-0':{title:'NAND-Beispiel',text:'Bei A=1 und B=1 liefert AND eine 1. NAND kehrt genau diesen Ausgang um: Y=0.',gate:'NAND'},
@@ -52,13 +55,14 @@
     const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
     svg.setAttribute('viewBox','0 0 250 76');svg.setAttribute('class','gate-example');svg.setAttribute('role','img');svg.setAttribute('aria-label',gate+'-Gatter-Beispiel');
     const add=(tag,attrs,text)=>{const n=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v));if(text)n.textContent=text;svg.append(n);return n};
-    add('path',{d:'M8 22 H84 M8 54 H84 M164 38 H232',stroke:'#9bb2ca','stroke-width':'2',fill:'none'});
-    add('rect',{x:84,y:10,width:80,height:56,rx:8,fill:'#203c56',stroke:'#70d7f0','stroke-width':'2'});
-    add('text',{x:124,y:43,'text-anchor':'middle',fill:'#eef5ff','font-size':'15','font-weight':'700'},gate);
-    add('text',{x:8,y:17,fill:'#c8d8e8','font-size':'12'},'A');
-    add('text',{x:8,y:70,fill:'#c8d8e8','font-size':'12'},'B');
-    add('text',{x:233,y:42,fill:'#c8d8e8','font-size':'12'},'Y');
-    if(gate==='NAND'||gate==='NOR'||gate==='XNOR')add('circle',{cx:171,cy:38,r:5,fill:'#101827',stroke:'#70d7f0','stroke-width':'2'});
+    const neg=['NAND','NOR','XNOR','NOT'].includes(gate),one=gate==='NOT',sym={AND:'&',NAND:'&',OR:'≥1',NOR:'≥1',XOR:'=1',XNOR:'=1',NOT:'1'}[gate]||gate;
+    add('path',{d:(one?'M8 38 H84':'M8 22 H84 M8 54 H84')+(neg?' M176 38 H232':' M164 38 H232'),stroke:'#47775b','stroke-width':'2',fill:'none'});
+    add('rect',{x:84,y:10,width:80,height:56,fill:'#e5f1e5',stroke:'#174d36','stroke-width':'2'});
+    add('text',{x:124,y:43,'text-anchor':'middle',fill:'#174d36','font-size':'15','font-weight':'700'},sym);
+    add('text',{x:8,y:one?33:17,fill:'#174d36','font-size':'12'},'A');
+    if(!one)add('text',{x:8,y:70,fill:'#174d36','font-size':'12'},'B');
+    add('text',{x:233,y:42,fill:'#174d36','font-size':'12'},'Y');
+    if(neg)add('circle',{cx:170,cy:38,r:6,fill:'#fff',stroke:'#174d36','stroke-width':'2'});
     return svg;
   }
   function specialDiagram(kind){
@@ -145,6 +149,9 @@
       progress(questions);
       questions.forEach((q,station)=>{
         const box=document.createElement('details');box.className='card depth-station';box.open=!q.done&&station===questions.findIndex(x=>!x.done);
+        if(box.open)activeStation=station;
+        box.addEventListener('toggle',()=>{if(box.open)activeStation=station;else if(activeStation===station)activeStation=-1});
+        box.addEventListener('pointerdown',()=>{if(box.open)activeStation=station});box.addEventListener('focusin',()=>{if(box.open)activeStation=station});
         const summary=document.createElement('summary');summary.textContent=names[station]+' · '+q.xp+' XP'+(q.done?' ✓':'');box.append(summary);
         if(q.done){
           const p=document.createElement('p');p.className='good';p.textContent='Station abgeschlossen.';box.append(p);
@@ -158,7 +165,8 @@
             choices.querySelectorAll('button').forEach(b=>b.disabled=true);
             feedback.textContent='Antwort wird geprüft …';
             try{
-              const result=await window.TW.api('logic/xpAnswer',{level,station,answer:choice,course});
+              const result=await window.TW.api('logic/xpAnswer',{level,station,answer:choice,course,seconds:Math.round(seconds[station])});
+              seconds[station]=0;
               if(!result.correct){feedback.textContent='Noch nicht richtig. Vergleiche deine Antwort mit dem Beispiel und probiere es erneut.';choices.querySelectorAll('button').forEach(b=>b.disabled=false);return}
               target.classList.add('answer-good');
               q.done=true;

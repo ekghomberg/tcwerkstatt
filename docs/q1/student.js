@@ -6,6 +6,7 @@ let courseId=localStorage.getItem(storageKey)||'', data=null;
 const levels=[
  {n:1,title:'Logikgatter',sub:'AND · OR · NOT · NAND · NOR · XOR · XNOR',href:'gatter.html',xp:0},
  {n:2,title:'Schaltnetze',sub:'Anforderung · Wahrheitstabelle · Gleichung · Schaltung',href:'anwendung.html',xp:1},
+ {n:2,plus:true,title:'Die 100-Euro-Schaltung',sub:'KV-Blöcke · DNF · Kostenchallenge · 300 XP',href:'kv-budget.html',xp:0},
  {n:3,title:'KV-Diagramme',sub:'Operation Lockdown · Pakete · Minimierung',href:'lockdown/index.html',xp:2},
  {n:4,title:'Flipflops & Speicher',sub:'RS · D-Flipflop · Zustandsautomaten',href:'speicher.html',xp:3}
 ];
@@ -27,10 +28,10 @@ function renderLevels(){
  levels.forEach(l=>{
   const enabled=(data.configuredLevels||data.levels||[]).includes(l.n),unlocked=(data.levels||[]).includes(l.n),a=document.createElement(unlocked?'a':'article');
   a.className='card cardlink';if(unlocked)a.href=l.href;
-  const tag=document.createElement('span');tag.className='leveltag';tag.textContent='LEVEL 0'+l.n+(unlocked?' · FREI':enabled?' · NÄCHSTES LEVEL':' · GESPERRT');a.append(tag);
+  const tag=document.createElement('span');tag.className='leveltag';tag.textContent='LEVEL 0'+l.n+(l.plus?'+':'')+(unlocked?' · FREI':enabled?' · NÄCHSTES LEVEL':' · GESPERRT');a.append(tag);
   const title=document.createElement('h3');title.textContent=l.title;a.append(title);
   const text=document.createElement('p');text.className='muted';text.textContent=l.sub;a.append(text);
-  const push=document.createElement('strong');push.className='push';push.textContent=unlocked?'Training öffnen':enabled?'Schließe zuerst den Kernpfad von Level 0'+String(l.n-1)+' ab':'Noch nicht für den Kurs freigegeben';a.append(push);root.append(a);
+  const push=document.createElement('strong');push.className='push';push.textContent=unlocked?(l.plus?(data.kvPlus?.done?'Bestanden · 300 XP':data.kvPlus?.attempts?'Weiter üben · Bestwert '+data.kvPlus.best+' %':'Mission starten · 300 XP'):'Training öffnen'):enabled?'Schließe zuerst den Kernpfad von Level 0'+String(l.n-1)+' ab':'Noch nicht für den Kurs freigegeben';a.append(push);root.append(a);
  });
 }
 function renderLessons(){
@@ -61,9 +62,10 @@ async function loadChallenge(){
    const q=await window.TW.api('logic/xpQuestion',{level,station,course:courseId});
    if(q.done)continue;
    const tag=document.createElement('span');tag.className='leveltag';tag.textContent='LEVEL 0'+level+' · '+(['Discover','Training','Challenge','Deep Dive','Boss Mission'][station])+' · '+q.xp+' XP';
+   let activeSeconds=0, lastTick=performance.now();const tick=setInterval(()=>{if(!root.contains(h)){clearInterval(tick);return}const now=performance.now();if(!document.hidden&&document.hasFocus())activeSeconds+=Math.min(2,(now-lastTick)/1000);lastTick=now},1000);
    const h=document.createElement('h3');h.textContent=q.question;
    root.append(tag,h);
-   mixedChoices(q.choices,level,station).forEach(choice=>{const b=document.createElement('button');b.className='quiet';b.style.margin='6px 6px 0 0';b.textContent=choice;b.onclick=async()=>{b.disabled=true;try{const result=await window.TW.api('logic/xpAnswer',{level,station,answer:choice,course:courseId});if(!result.correct){b.disabled=false;const m=document.createElement('p');m.className='bad';m.textContent='Noch nicht richtig. Lies die Frage und versuche es erneut.';root.append(m);return}const m=document.createElement('p');m.className='good';m.textContent=result.awarded?'+'+result.xp+' XP · '+(result.explanation||'Mission geschafft!'):'Diese Lernmission ist bereits in deinem Fortschritt gespeichert.';root.append(m);await refresh()}catch(e){b.disabled=false;say(status,e.message||'Die Mission konnte nicht gespeichert werden.','error')}};root.append(b)});
+   mixedChoices(q.choices,level,station).forEach(choice=>{const b=document.createElement('button');b.className='quiet';b.style.margin='6px 6px 0 0';b.textContent=choice;b.onclick=async()=>{b.disabled=true;try{const result=await window.TW.api('logic/xpAnswer',{level,station,answer:choice,course:courseId,seconds:Math.round(activeSeconds)});activeSeconds=0;if(!result.correct){b.disabled=false;const m=document.createElement('p');m.className='bad';m.textContent='Noch nicht richtig. Lies die Frage und versuche es erneut.';root.append(m);return}const m=document.createElement('p');m.className='good';m.textContent=result.awarded?'+'+result.xp+' XP · '+(result.explanation||'Mission geschafft!'):'Diese Lernmission ist bereits in deinem Fortschritt gespeichert.';root.append(m);await refresh()}catch(e){b.disabled=false;say(status,e.message||'Die Mission konnte nicht gespeichert werden.','error')}};root.append(b)});
    const hint=document.createElement('p');hint.className='muted';hint.textContent=station<3?'Kernpfad':'Wahlmission · freiwillige Vertiefung';root.append(hint);return;
   }
  }
@@ -73,7 +75,7 @@ function render(){
  $('welcome').textContent='Willkommen, '+data.student.name;
  $('courseTitle').textContent=data.course.title+' · Kurscode '+data.course.code;
  $('xpTotal').textContent=String(data.xp||0);
- const max=Math.max(1,(data.levels||[]).length*800),pct=Math.min(100,(data.xp||0)/max*100);
+ const max=Math.max(1,(data.levels||[]).length*800+((data.levels||[]).includes(1)?175:0)+((data.levels||[]).includes(2)?300:0)),pct=Math.min(100,(data.xp||0)/max*100);
  $('xpFill').style.width=pct+'%';$('xpCaption').textContent=(data.xp||0)+' / '+max+' Kurs-XP';
  const badges=$('badges');badges.replaceChildren();
  const earned=new Set(data.badges||[]);

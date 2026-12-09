@@ -6,11 +6,11 @@ function mount(root,stages,labels,{initial=0,after=null,assessment=false}={}){
  const nav=mk('nav',null,'q1-stage-nav');nav.setAttribute('aria-label',assessment?'Aufgaben auswählen':'Lernabschnitte auswählen');
  const controls=mk('div',null,'q1-stage-controls'),prev=mk('button','← Zurück','quiet'),next=mk('button','Weiter →'),info=mk('span');
  prev.type=next.type='button';controls.append(prev,info,next);
- let active=initial;const buttons=stages.map((s,i)=>{const b=mk('button',labels[i]||'Abschnitt '+(i+1));b.type='button';b.setAttribute('aria-controls',s.id);b.onclick=()=>show(i,true);nav.append(b);return b});
- function show(i,scroll){active=Math.max(0,Math.min(stages.length-1,i));stages.forEach((s,j)=>{s.classList.toggle('q1-stage-hidden',j!==active);buttons[j].setAttribute('aria-current',j===active?'step':'false')});prev.disabled=active===0;next.disabled=active===stages.length-1;info.textContent=(assessment?'Aufgabe ':'Abschnitt ')+(active+1)+' von '+stages.length;if(scroll)nav.scrollIntoView({block:'nearest',behavior:'auto'})}
+ const scope='stage:'+location.pathname+(assessment?':'+new URLSearchParams(location.search).get('lesson'):'');let active=initial;const buttons=stages.map((s,i)=>{const b=mk('button',labels[i]||'Abschnitt '+(i+1));b.type='button';b.setAttribute('aria-controls',s.id);b.onclick=()=>show(i,true);nav.append(b);return b});
+ function show(i,scroll){active=Math.max(0,Math.min(stages.length-1,i));stages.forEach((s,j)=>{s.classList.toggle('q1-stage-hidden',j!==active);buttons[j].setAttribute('aria-current',j===active?'step':'false')});prev.disabled=active===0;next.disabled=active===stages.length-1;info.textContent=(assessment?'Aufgabe ':'Abschnitt ')+(active+1)+' von '+stages.length;if(scroll){window.Q1Draft?.write(scope,active,{quiet:true})}if(scroll)nav.scrollIntoView({block:'nearest',behavior:'auto'})}
  prev.onclick=()=>show(active-1,true);next.onclick=()=>show(active+1,true);
  root.insertBefore(nav,stages[0]);if(after&&after.parentNode===root)root.insertBefore(controls,after);else stages[stages.length-1].after(controls);
- const hash=decodeURIComponent(location.hash.slice(1));const match=stages.findIndex(s=>s.id===hash);show(match>=0?match:initial,false);
+ const hash=decodeURIComponent(location.hash.slice(1));const match=stages.findIndex(s=>s.id===hash);show(match>=0?match:(window.Q1Draft?.read(scope,initial)??initial),false);
  // A direct link from a screen reader or bookmark can still open the section.
  window.addEventListener('hashchange',()=>{const index=stages.findIndex(s=>s.id===decodeURIComponent(location.hash.slice(1)));if(index>=0)show(index,true)});
 }

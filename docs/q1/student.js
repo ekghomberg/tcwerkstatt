@@ -28,7 +28,7 @@ function mixedChoices(choices,level,station){
 }
 function renderLevels(){
  const root=$('levelCards');root.replaceChildren();
- levels.forEach(l=>{
+ levels.filter(l=>l.n!==4||(data.levels||[]).includes(4)).forEach(l=>{
   const enabled=(data.configuredLevels||data.levels||[]).includes(l.n),unlocked=(data.levels||[]).includes(l.n),a=document.createElement(unlocked?'a':'article');
   a.className='card cardlink';if(unlocked)a.href=l.href;
   const tag=document.createElement('span');tag.className='leveltag';tag.textContent='LEVEL 0'+l.n+(l.plus?'+':'')+(unlocked?' · FREI':enabled?' · NÄCHSTES LEVEL':' · GESPERRT');a.append(tag);

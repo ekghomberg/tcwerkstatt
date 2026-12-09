@@ -12,7 +12,7 @@
   let activeStation=-1, seconds=Array(5).fill(0), lastTick=performance.now(), lastAction=Date.now();
   ['pointerdown','keydown','touchstart'].forEach(n=>document.addEventListener(n,()=>lastAction=Date.now(),{passive:true}));
   setInterval(()=>{const now=performance.now();if(activeStation>=0&&!document.hidden&&document.hasFocus()&&Date.now()-lastAction<60000)seconds[activeStation]=Math.min(7200,seconds[activeStation]+Math.min(2,(now-lastTick)/1000));lastTick=now},1000);
-  const paths={1:'anwendung.html',2:'lockdown/index.html',3:'speicher.html'};
+  const paths={1:'anwendung.html',2:'lockdown/index.html'};
   const examples={
     '1-0':{title:'NAND-Beispiel',text:'Bei A=1 und B=1 liefert AND eine 1. NAND kehrt genau diesen Ausgang um: Y=0.',gate:'NAND'},
     '1-1':{title:'XOR-Beispiel',text:'Bei A=1 und B=0 ist genau ein Eingang 1, also Y=1. Bei A=1 und B=1 ist Y=0.',gate:'XOR'},

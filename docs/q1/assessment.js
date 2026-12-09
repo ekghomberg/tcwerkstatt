@@ -42,20 +42,20 @@ function exampleFor(task){
 function specialGraphic(kind){
  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
  const add=(tag,attrs,text)=>{const n=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v));if(text)n.textContent=text;svg.append(n);return n};
- const wire=d=>add('path',{d,stroke:'#9bb2ca','stroke-width':'2',fill:'none'});
- const block=(x,y,w,h,label)=>{add('rect',{x,y,width:w,height:h,rx:6,fill:'#203c56',stroke:'#70d7f0','stroke-width':'2'});add('text',{x:x+w/2,y:y+h/2+5,'text-anchor':'middle',fill:'#eef5ff','font-size':'13','font-weight':'700'},label)};
- const text=(x,y,value,size=12)=>add('text',{x,y,fill:'#c8d8e8','font-size':size},value);
+ const wire=d=>add('path',{d,stroke:'#557660','stroke-width':'2',fill:'none'});
+ const block=(x,y,w,h,label)=>{const neg=label==='NOT',bw=w-(neg?10:0),symbol=({AND:'&',NAND:'&',OR:'≥1',NOR:'≥1',XOR:'=1',XNOR:'=1',NOT:'1'})[label]||label;add('rect',{x,y,width:bw,height:h,fill:'#e2eee1',stroke:'#174d36','stroke-width':'2'});add('text',{x:x+bw/2,y:y+h/2+5,'text-anchor':'middle',fill:'#174d36','font-size':'13','font-weight':'700'},symbol);if(neg)add('circle',{cx:x+w-5,cy:y+h/2,r:5,fill:'#ffffff',stroke:'#174d36','stroke-width':'2'})};
+ const text=(x,y,value,size=12)=>add('text',{x,y,fill:'#345b41','font-size':size},value);
  svg.setAttribute('class','mission-example-svg wide-example');svg.setAttribute('role','img');
  if(kind==='nand-inverter'){
   svg.setAttribute('viewBox','0 0 270 82');svg.setAttribute('aria-label','A teilt sich auf beide Eingänge eines NAND-Gatters auf; der Ausgang ist nicht A');
   wire('M12 41 H42 V23 H82 M42 41 V59 H82');block(82,13,80,56,'NAND');
-  add('circle',{cx:169,cy:41,r:5,fill:'#101827',stroke:'#70d7f0','stroke-width':'2'});wire('M174 41 H244');text(7,37,'A');text(207,34,'¬A',13);return svg;
+  add('circle',{cx:167,cy:41,r:5,fill:'#ffffff',stroke:'#174d36','stroke-width':'2'});wire('M172 41 H244');text(7,37,'A');text(207,34,'¬A',13);return svg;
  }
  if(kind==='demorgan'){
   svg.setAttribute('viewBox','0 0 440 118');svg.setAttribute('aria-label','Gleichwertige Darstellung von nicht A UND B und nicht A ODER nicht B');
   text(10,14,'NAND: ¬(A·B)');text(222,14,'NOT A + NOT B');
   wire('M10 44 H51 M10 82 H51');text(10,40,'A');text(10,96,'B');block(51,34,72,58,'AND');
-  wire('M123 63 H145');add('circle',{cx:151,cy:63,r:5,fill:'#101827',stroke:'#70d7f0','stroke-width':'2'});wire('M156 63 H204');text(165,53,'Y');
+  add('circle',{cx:128,cy:63,r:5,fill:'#ffffff',stroke:'#174d36','stroke-width':'2'});wire('M133 63 H204');text(165,53,'Y');
   wire('M220 42 H256 M220 82 H256');text(220,38,'A');text(220,96,'B');block(256,29,44,28,'NOT');block(256,68,44,28,'NOT');
   wire('M300 43 H322 V52 H332 M300 82 H322 V74 H332');block(332,40,58,46,'OR');wire('M390 63 H428');text(402,53,'Y');return svg;
  }
@@ -88,33 +88,33 @@ function exampleGraphic(kind){
  const add=(tag,attrs,text)=>{const n=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v));if(text)n.textContent=text;svg.append(n);return n};
  if(kind==='pair'){
   svg.setAttribute('viewBox','0 0 310 78');svg.setAttribute('aria-label','Beispiel: zwei benachbarte Einsen bilden ein 2er-Paket');
-  for(let i=0;i<4;i++){const x=28+(i%2)*56,y=10+Math.floor(i/2)*34;add('rect',{x,y,width:52,height:30,rx:4,fill:i<2?'#174b3c':'#152b40',stroke:i<2?'#69e0b0':'#526b86','stroke-width':i<2?'3':'1'});add('text',{x:x+26,y:y+20,'text-anchor':'middle',fill:'#eef5ff','font-size':'14'},i<2?'1':'0')}
-  add('text',{x:155,y:45,fill:'#c8d8e8','font-size':'14'},'zwei benachbarte Einsen = 2er-Paket');
+  for(let i=0;i<4;i++){const x=28+(i%2)*56,y=10+Math.floor(i/2)*34;add('rect',{x,y,width:52,height:30,rx:4,fill:i<2?'#d4ead4':'#f3f6f0',stroke:i<2?'#44845b':'#a6bba8','stroke-width':i<2?'3':'1'});add('text',{x:x+26,y:y+20,'text-anchor':'middle',fill:'#174d36','font-size':'14'},i<2?'1':'0')}
+  add('text',{x:155,y:45,fill:'#345b41','font-size':'14'},'zwei benachbarte Einsen = 2er-Paket');
   return svg;
  }
  if(['AND','OR','NOT','NAND','NOR','XOR','XNOR'].includes(kind)){
   svg.setAttribute('viewBox','0 0 280 78');svg.setAttribute('aria-label',kind+'-Gatter-Beispiel');
   const inv=['NOT','NAND','NOR','XNOR'].includes(kind),one=kind==='NOT';
-  add('path',{d:one?'M8 38 H78':'M8 22 H78 M8 54 H78',stroke:'#9bb2ca','stroke-width':'2',fill:'none'});
-  add('rect',{x:78,y:10,width:82,height:56,rx:7,fill:'#203c56',stroke:'#70d7f0','stroke-width':'2'});
-  add('text',{x:119,y:43,'text-anchor':'middle',fill:'#eef5ff','font-size':'14','font-weight':'700'},kind);
-  if(inv&&kind!=='NOT')add('circle',{cx:166,cy:38,r:5,fill:'#101827',stroke:'#70d7f0','stroke-width':'2'});
-  add('path',{d:'M'+(inv?171:160)+' 38 H246',stroke:'#9bb2ca','stroke-width':'2',fill:'none'});
-  add('text',{x:8,y:one?33:17,fill:'#c8d8e8','font-size':'11'},'A');
-  if(!one)add('text',{x:8,y:70,fill:'#c8d8e8','font-size':'11'},'B');
-  add('text',{x:249,y:34,fill:'#c8d8e8','font-size':'11'},'Y');
+  add('path',{d:one?'M8 38 H78':'M8 22 H78 M8 54 H78',stroke:'#557660','stroke-width':'2',fill:'none'});
+  add('rect',{x:78,y:10,width:82,height:56,fill:'#e2eee1',stroke:'#174d36','stroke-width':'2'});
+  add('text',{x:119,y:43,'text-anchor':'middle',fill:'#174d36','font-size':'14','font-weight':'700'},({AND:'&',NAND:'&',OR:'≥1',NOR:'≥1',XOR:'=1',XNOR:'=1',NOT:'1'})[kind]||kind);
+  if(inv)add('circle',{cx:165,cy:38,r:5,fill:'#ffffff',stroke:'#174d36','stroke-width':'2'});
+  add('path',{d:'M'+(inv?170:160)+' 38 H246',stroke:'#557660','stroke-width':'2',fill:'none'});
+  add('text',{x:8,y:one?33:17,fill:'#345b41','font-size':'11'},'A');
+  if(!one)add('text',{x:8,y:70,fill:'#345b41','font-size':'11'},'B');
+  add('text',{x:249,y:34,fill:'#345b41','font-size':'11'},'Y');
   return svg;
  }
  svg.setAttribute('viewBox','0 0 310 78');svg.setAttribute('aria-label','Beispiel einer Schaltung mit zwei Gattern');
- add('path',{d:'M8 22 H74 M8 54 H74 M142 38 H196 M260 38 H300',stroke:'#9bb2ca','stroke-width':'2',fill:'none'});
- add('rect',{x:74,y:10,width:68,height:56,rx:7,fill:'#203c56',stroke:'#70d7f0','stroke-width':'2'});
- add('text',{x:108,y:43,'text-anchor':'middle',fill:'#eef5ff','font-size':'13','font-weight':'700'},'AND');
- add('rect',{x:196,y:16,width:64,height:44,rx:7,fill:'#203c56',stroke:'#70d7f0','stroke-width':'2'});
- add('text',{x:228,y:43,'text-anchor':'middle',fill:'#eef5ff','font-size':'13','font-weight':'700'},'OR');
- add('text',{x:8,y:17,fill:'#c8d8e8','font-size':'11'},'A');
- add('text',{x:8,y:70,fill:'#c8d8e8','font-size':'11'},'B');
- add('text',{x:162,y:28,fill:'#c8d8e8','font-size':'11'},'C');
- add('text',{x:298,y:34,fill:'#c8d8e8','font-size':'11'},'Y');
+ add('path',{d:'M8 22 H74 M8 54 H74 M142 38 H196 M260 38 H300',stroke:'#557660','stroke-width':'2',fill:'none'});
+ add('rect',{x:74,y:10,width:68,height:56,fill:'#e2eee1',stroke:'#174d36','stroke-width':'2'});
+ add('text',{x:108,y:43,'text-anchor':'middle',fill:'#174d36','font-size':'13','font-weight':'700'},'&');
+ add('rect',{x:196,y:16,width:64,height:44,fill:'#e2eee1',stroke:'#174d36','stroke-width':'2'});
+ add('text',{x:228,y:43,'text-anchor':'middle',fill:'#174d36','font-size':'13','font-weight':'700'},'≥1');
+ add('text',{x:8,y:17,fill:'#345b41','font-size':'11'},'A');
+ add('text',{x:8,y:70,fill:'#345b41','font-size':'11'},'B');
+ add('text',{x:162,y:28,fill:'#345b41','font-size':'11'},'C');
+ add('text',{x:298,y:34,fill:'#345b41','font-size':'11'},'Y');
  return svg;
 }
 function shuffledChoices(task){

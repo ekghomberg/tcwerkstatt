@@ -10,7 +10,20 @@ function makeLevelChecks(){
  [1,2,3,4].forEach(n=>{const label=document.createElement('label');label.className='choice';label.style.flex='0 0 auto';const input=document.createElement('input');input.type='checkbox';input.value=n;input.name='levels';input.checked=n<4;label.append(input,document.createTextNode('Level '+n));root.append(label)});
 }
 function currentLevels(){return Array.from(document.querySelectorAll('input[name=levels]:checked')).map(x=>Number(x.value))}
+function updateShareLinks(){
+ const target=new URL('index.html',location.href);target.search='';target.hash='';$('teacherShareLink').value=target.href;
+ const available=!!(course&&course.code&&course.open);
+ const url=new URL('../index.html',location.href);url.search='';url.hash=available?new URLSearchParams({kurs:String(course.code).toUpperCase()}).toString():'';
+ $('studentShareLink').value=available?url.href:'';$('copyStudentLink').disabled=!available;
+ $('studentLinkHint').textContent=available?'Kurs '+course.title+' · Kurscode bereits im Link enthalten.':'Öffne zuerst einen Kurs für Schüleranmeldungen.';
+ $('shareStatus').textContent='';
+}
+async function copyShare(inputId){const input=$(inputId);if(!input.value)return;try{await navigator.clipboard.writeText(input.value);$('shareStatus').textContent='Anmeldelink kopiert.'}catch{input.focus();input.select();$('shareStatus').textContent='Link markiert. Bitte manuell kopieren.'}}
+$('copyStudentLink').onclick=()=>copyShare('studentShareLink');
+$('copyTeacherLink').onclick=()=>copyShare('teacherShareLink');
+updateShareLinks();
 function fillCourse(){
+ updateShareLinks();
  if(!course){window.TWQR?.clear();return;}
  window.TWQR?.setCourse(course,'../index.html','courseSelect');
  $('courseCode').value=course.code||'';$('courseOpen').checked=!!course.open;
@@ -19,7 +32,7 @@ function fillCourse(){
 }
 async function loadCourses(chooseId){
  courses=await window.TW.api('logic/courses');const select=$('courseSelect');select.replaceChildren();
- if(!Array.isArray(courses)||!courses.length){window.TWQR?.clear();course=null;app.classList.remove('hidden');loginPanel.classList.add('hidden');say('overviewStatus','Es ist noch kein eigener Kurs angelegt.','');return}
+ if(!Array.isArray(courses)||!courses.length){window.TWQR?.clear();course=null;updateShareLinks();app.classList.remove('hidden');loginPanel.classList.add('hidden');say('overviewStatus','Es ist noch kein eigener Kurs angelegt.','');return}
  courses.forEach(c=>{const o=document.createElement('option');o.value=c.id;o.textContent=c.title+' · '+c.code;select.append(o)});
  course=courses.find(c=>c.id===chooseId)||courses[0];select.value=course.id;fillCourse();
  loginPanel.classList.add('hidden');app.classList.remove('hidden');

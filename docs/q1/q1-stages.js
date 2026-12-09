@@ -18,7 +18,7 @@ function start(){const body=document.body,main=$('main');if(!main)return;
  if(body.classList.contains('q1-teacher')){
    const root=$('#teacherApp');if(!root)return;
    const sections=Array.from(root.children).filter(n=>n.tagName==='SECTION'&&n.id!=='reviewPanel');
-   mount(root,sections,['Kurs & Anmeldelinks','Material','Unterrichtsstunden','Leistungen & XP','Rückmeldungen'],{initial:3});return;
+   mount(root,sections,['Kurs & Anmeldelinks','Lösungen','Unterrichtsstunden','Leistungen & XP','Rückmeldungen'],{initial:3});return;
  }
  if(body.classList.contains('q1-assessment')){
    const root=$('#tasks');if(!root)return;

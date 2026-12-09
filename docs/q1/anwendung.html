@@ -31,7 +31,7 @@ function drawSolution(s){
  const wire=d=>add('path',{d,stroke:'#557660','stroke-width':'2.5',fill:'none'});
  wire('M24 47 H82');wire('M24 78 H82');wire('M158 62 H222 V72');
  add('rect',{x:82,y:28,width:76,height:62,fill:'#e2eee1',stroke:'#246b47','stroke-width':'2'});
- add('rect',{x:222,y:42,width:82,height:72,rx:5,fill:'#e2eee1',stroke:'#246b47','stroke-width':'2'});
+ add('rect',{x:222,y:42,width:82,height:72,fill:'#e2eee1',stroke:'#246b47','stroke-width':'2'});
  add('text',{x:120,y:63,fill:'#174d36','font-size':'14','text-anchor':'middle','font-weight':'700'},({AND:'&',OR:'≥1',XOR:'=1',NOT:'1'}[s.gate1]||s.gate1));
  add('text',{x:263,y:82,fill:'#174d36','font-size':'14','text-anchor':'middle','font-weight':'700'},({AND:'&',OR:'≥1',XOR:'=1',NOT:'1'}[s.gate2]||s.gate2));
  add('text',{x:5,y:51,fill:'#174d36','font-size':'13'},'A');
@@ -40,13 +40,14 @@ function drawSolution(s){
  const invert=String(s.thirdInput||'').trim().startsWith('¬');
  if(invert){
   wire('M24 129 H68');
-  add('polygon',{points:'68,117 68,141 95,129',fill:'#e2eee1',stroke:'#246b47','stroke-width':'2'});
+  add('rect',{x:68,y:116,width:28,height:26,fill:'#e2eee1',stroke:'#246b47','stroke-width':'2'});
+  add('text',{x:82,y:133,fill:'#174d36','font-size':'13','text-anchor':'middle'},'1');
   add('circle',{cx:'102',cy:'129',r:'5',fill:'#f4f7f1',stroke:'#246b47','stroke-width':'2'});
   wire('M107 129 H193 V100 H222');
  }else{
   wire('M24 129 H193 V100 H222');
  }
- add('text',{x:5,y:151,fill:'#174d36','font-size':'13'},s.thirdInput||'C');
+ add('text',{x:5,y:151,fill:'#174d36','font-size':'13'},String(s.thirdInput||'C').replace(/^¬/,''));
 }
 $('task').onchange=load;
 $('check').onclick=async()=>{

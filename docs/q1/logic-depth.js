@@ -167,7 +167,8 @@
             try{
               const result=await window.TW.api('logic/xpAnswer',{level,station,answer:choice,course,seconds:Math.round(seconds[station])});
               seconds[station]=0;
-              if(!result.correct){feedback.textContent='Noch nicht richtig. Vergleiche deine Antwort mit dem Beispiel und probiere es erneut.';choices.querySelectorAll('button').forEach(b=>b.disabled=false);return}
+              if(!result.correct){feedback.textContent='Noch nicht richtig. Vergleiche deine Antwort mit dem Beispiel und probiere es erneut.';window.Q1Hints?.xp(level,station,false,feedback);choices.querySelectorAll('button').forEach(b=>b.disabled=false);return}
+              window.Q1Hints?.xp(level,station,true,feedback);
               target.classList.add('answer-good');
               q.done=true;
               feedback.textContent=(result.awarded?'+'+result.xp+' XP · ':'Bereits abgeschlossen · ')+(result.explanation||'Richtig.');

@@ -40,7 +40,7 @@ function renderLevels(){
 function renderLessons(){
  const root=$('lessons');root.replaceChildren();
  const lessons=data.lessons||[], available=lessons.filter(l=>l.open&&(data.levels||[]).includes(l.level));
- $('lessonCount').textContent='('+available.length+')';if(available.some(l=>!l.published&&!l.submitted))$('tests').open=true;
+ const pending=available.filter(l=>!l.published&&!l.submitted).length;$('lessonCount').textContent=pending?'('+pending+' offen)':'('+available.length+')';$('lessonCount').classList.toggle('has-pending',pending>0);
  if(!available.length){const p=document.createElement('p');p.className='muted';p.textContent='Zurzeit ist keine bewertete Mission geöffnet. Deine Lehrkraft gibt sie hier frei.';root.append(p);return}
  available.forEach(l=>{
   const card=document.createElement('article');card.className='card';

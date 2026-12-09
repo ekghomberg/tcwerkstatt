@@ -36,3 +36,46 @@ table{border-collapse:collapse;max-width:100%;margin:7px auto}td,th{padding:4px 
 @media print{.q1-stage-nav,.q1-stage-controls,.q1-back{display:none!important}.q1-stage-hidden{display:revert!important}body{background:#fff;color:#111}.q1-level-page main,.q1-lockdown header{width:100%;max-width:none;padding:0}.q1-level-page section,.q1-budget section{box-shadow:none;break-inside:avoid}.q1-lockdown .screen{display:none!important}}
 
 .q1-auto-hint{padding:9px 12px;margin:6px 0;border:1px solid #d5bd79;border-left:4px solid #a47720;border-radius:8px;background:#fff6dd;color:#624a14;font-size:.92rem;line-height:1.35}.q1-teacher #allSolutions details{padding:8px 10px;margin:6px 0}.q1-teacher #allSolutions summary{font-size:.95rem}.q1-teacher #allSolutions h3{margin-top:12px}.q1-teacher #allSolutions p{overflow-wrap:anywhere}
+
+/* Single-screen Q1 workbench */
+.q1-brief{background:#e2eee1;border:1px solid #c8d8ca;border-radius:9px;padding:7px 10px;margin:5px 0;font-size:.88rem;color:#174d36;font-weight:650}
+.q1-brief p{margin:2px 0}
+.q1-three-work{display:grid;grid-template-columns:minmax(175px,.78fr) minmax(270px,1.22fr) minmax(245px,1.1fr);gap:8px;align-items:start;margin:5px 0}
+.q1-three-work .q1-work-panel{margin:0;padding:9px;min-width:0;background:#fff;border:1px solid #c8d8ca;border-radius:10px}
+.q1-three-work h2{font-size:1.04rem;margin:0 0 6px}
+.q1-reference{background:#edf4eb;border:1px solid #c8d8ca;border-radius:9px;margin:5px 0;padding:0 9px}
+.q1-reference>summary{min-height:36px;font-size:.88rem;padding:7px 3px}
+.q1-reference>section{margin:4px 0;box-shadow:none}
+.q1-three-work table{margin:2px auto;width:100%;font-size:.83rem}
+.q1-three-work td,.q1-three-work th{padding:1px 3px}
+.q1-mini-truth td,.q1-mini-truth th{height:20px;text-align:center;border:1px solid #d5e0d4}
+.q1-one{background:#d7ebd8;font-weight:750;color:#174d36}
+.q1-three-work #truth td,.q1-three-work #truth th{height:20px;padding:0 3px}
+.q1-three-work #truth button.truth-value{min-height:23px;height:23px;min-width:38px;margin:0;padding:0}
+.q1-three-work #kv{width:auto;max-width:100%;margin:3px auto;font-size:.79rem}
+.q1-three-work #kv td{padding:2px;min-width:0}
+.q1-three-work #kv button{width:44px;min-width:40px;height:44px;min-height:40px}
+.q1-three-work .kv-grid{width:100%;max-width:285px;margin:4px auto;grid-template-columns:repeat(5,minmax(0,1fr))}
+.q1-three-work .kv-grid>*{min-height:40px}
+.q1-three-work .kv-buttons,.q1-inline-controls{display:flex;flex-wrap:wrap;gap:4px}
+.q1-three-work button:not(.kv-cell):not(.truth-value){font-size:.79rem;padding:6px 8px;min-height:40px;margin:2px 0}
+.q1-three-work textarea{min-height:70px;width:100%;margin:4px 0;box-sizing:border-box}
+.q1-three-work label{font-size:.85rem;font-weight:650}
+.q1-three-work #packages p,.q1-three-work #groups p,.q1-three-work #formula{font-size:.88rem;overflow-wrap:anywhere}
+.q1-three-work .kv-term{padding:5px;margin:4px 0}
+.q1-three-work .kv-term select{font-size:.88rem;min-height:38px;min-width:0;max-width:100%;padding:4px}
+.q1-three-work .kv-costs{gap:4px;margin:4px 0}.q1-three-work .kv-costs div{padding:6px}
+.q1-three-work #preview{max-height:160px}.q1-three-work .kv-note{font-size:.78rem}
+.q1-assessment-all{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;align-items:start}
+.q1-assessment-all:has(.grid16){grid-template-columns:repeat(3,minmax(0,1fr))}
+.q1-assessment-all>.task{min-width:0;overflow-wrap:anywhere}
+.q1-assessment-all>.task:last-child{grid-column:auto}
+.q1-assessment-all .grid16{grid-template-columns:repeat(4,minmax(0,1fr));max-width:270px}
+.q1-assessment-all .cellbtn{min-width:0!important}
+.q1-teacher .q1-solution-grid{display:grid;grid-template-columns:minmax(155px,.75fr) minmax(220px,1fr) minmax(240px,1.2fr);gap:9px;align-items:start;margin:8px 0}
+.q1-solution-grid>div{background:#f5f8f2;border:1px solid #c8d8ca;border-radius:9px;padding:9px;min-width:0}
+.q1-solution-grid h3{margin:0 0 5px!important}.q1-solution-grid .q1-mini-truth{width:100%;font-size:.82rem}
+.q1-solution-grid svg{display:block;width:100%;height:auto}.q1-solution-grid p{margin:5px 0}
+@media(max-width:900px){.q1-three-work,.q1-teacher .q1-solution-grid{grid-template-columns:minmax(150px,.8fr) minmax(225px,1.2fr)}.q1-three-work>.q1-work-panel:last-child,.q1-solution-grid>div:last-child{grid-column:1/-1}.q1-assessment-all:has(.grid16){grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.q1-three-work,.q1-teacher .q1-solution-grid,.q1-assessment-all,.q1-assessment-all:has(.grid16){grid-template-columns:1fr}}
+@media print{.q1-reference{border:0}.q1-three-work,.q1-solution-grid{display:block}}

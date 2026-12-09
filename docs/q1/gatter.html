@@ -20,4 +20,4 @@ $('check').onclick=async()=>{if(busy)return;const gate=$('gate').value,outputs=[
 ['pointerdown','keydown','touchstart'].forEach(n=>document.addEventListener(n,()=>lastAction=Date.now(),{passive:true}));setInterval(()=>{if(!document.hidden&&!busy&&Date.now()-lastAction<60000)seconds=Math.min(7200,seconds+1)},1000);draw();quiz();status();
 if(course&&window.TW?.cloud.hasSession())window.TW.api('logic/studentDashboard',{course}).then(d=>{(d.gatePractice||[]).forEach(x=>practice[x.gate]=x.best);status()}).catch(()=>{});
 })();
-</script><script src="q1-hints.js?v=20261209-6"></script><script src="logic-depth.js?v=q1-hints-20261209-6"></script><script src="logic-page.js?v=q1-all-20261209-5"></script><script src="q1-stages.js?v=q1-all-20261209-5"></script></body></html>
+</script><script src="q1-hints.js?v=20261209-6"></script><script src="logic-depth.js?v=q1-autosave-20261209-8"></script><script src="logic-page.js?v=q1-all-20261209-5"></script><script src="q1-stages.js?v=q1-autosave-20261209-8"></script></body></html>

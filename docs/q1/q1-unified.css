@@ -79,3 +79,16 @@ table{border-collapse:collapse;max-width:100%;margin:7px auto}td,th{padding:4px 
 @media(max-width:900px){.q1-three-work,.q1-teacher .q1-solution-grid{grid-template-columns:minmax(150px,.8fr) minmax(225px,1.2fr)}.q1-three-work>.q1-work-panel:last-child,.q1-solution-grid>div:last-child{grid-column:1/-1}.q1-assessment-all:has(.grid16){grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.q1-three-work,.q1-teacher .q1-solution-grid,.q1-assessment-all,.q1-assessment-all:has(.grid16){grid-template-columns:1fr}}
 @media print{.q1-reference{border:0}.q1-three-work,.q1-solution-grid{display:block}}
+
+.q1-assessment-all.q1-kv-assessment{grid-template-columns:minmax(180px,.8fr) minmax(245px,1.05fr) minmax(235px,1.1fr);align-items:start}
+.q1-assessment-terms{min-width:0;display:grid;gap:7px}.q1-assessment-terms>.task{margin:0!important}
+.q1-assessment-circuit{grid-column:1/-1}
+.q1-assessment-all .q1-mini-truth td,.q1-assessment-all .q1-mini-truth th{height:22px;padding:0 3px;text-align:center}
+.q1-assessment-all .q1-assessment-truth .cellbtn{height:26px;min-height:26px!important;min-width:40px!important;padding:0 5px;margin:0}
+.q1-assessment-kv{width:100%;font-size:.8rem;text-align:center}.q1-assessment-kv td,.q1-assessment-kv th{padding:1px 2px}
+.q1-assessment-kv .cellbtn{width:100%;min-width:0!important;min-height:44px!important;margin:0;padding:5px}
+.q1-assessment-all .task>p.muted{font-size:.83rem;margin:4px 0}
+.q1-assessment-all .q1-reference{margin:4px 0}
+.q1-assessment-all .q1-reference summary{min-height:32px;font-size:.81rem;padding:5px 2px}
+@media(max-width:900px){.q1-assessment-all.q1-kv-assessment{grid-template-columns:minmax(160px,.8fr) minmax(220px,1.2fr)}.q1-assessment-terms{grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.q1-assessment-all.q1-kv-assessment,.q1-assessment-terms{grid-template-columns:1fr}}

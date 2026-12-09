@@ -140,7 +140,7 @@ function taskCard(task){
  card.append(title,copy);
  if(example.gate)card.append(exampleGraphic(example.gate));
  if(example.visual)card.append(exampleGraphic(example.visual));
- section.append(card);return section;
+ const details=el('details','q1-reference'),summary=el('summary','','Beispiel nachschlagen');details.append(summary,card);section.append(details);return section;
 }
 function renderChoice(task,root){
  const holder=taskCard(task);
@@ -151,10 +151,21 @@ function renderChoice(task,root){
  });root.append(holder);
 }
 function renderVector(task,root){
- const holder=taskCard(task),grid=el('div','grid16'),order=task.order||[];
+ const holder=taskCard(task),order=task.order||[];
  let vals=Array.isArray(answers[task.id])?answers[task.id]:Array(16).fill('?');
- order.forEach((n,index)=>{const b=el('button','cellbtn',vals[index]);b.type='button';b.dataset.value=vals[index];b.setAttribute('aria-label','Minterm '+n+', Wert '+vals[index]);b.title='Zeile '+n+' · antippen zum Ändern';b.onclick=()=>{const next=vals[index]==='?'?'0':vals[index]==='0'?'1':'?';vals[index]=next;b.textContent=next;b.dataset.value=next;b.setAttribute('aria-label','Minterm '+n+', Wert '+next);answers[task.id]=vals;draftSave()};grid.append(b)});
- holder.append(grid,el('p','muted','Antippen ändert den Wert: offen → 0 → 1. Alle 16 Felder müssen ausgefüllt sein.'));root.append(holder);
+ const table=el('table',task.type==='kv'?'q1-assessment-kv':'q1-mini-truth q1-assessment-truth');
+ function cell(n,index,parent){const b=el('button','cellbtn',vals[index]);b.type='button';b.dataset.value=vals[index];b.setAttribute('aria-label','Minterm '+n+', Wert '+vals[index]);b.title='Zeile '+n+' · antippen zum Ändern';b.onclick=()=>{const next=vals[index]==='?'?'0':vals[index]==='0'?'1':'?';vals[index]=next;b.textContent=next;b.dataset.value=next;b.setAttribute('aria-label','Minterm '+n+', Wert '+next);answers[task.id]=vals;draftSave()};parent.append(b)}
+ const head=table.insertRow();
+ if(task.type==='kv'){
+  // Keep the assignment's existing order; derive Gray-code labels from its actual minterms.
+  const bits=n=>n.toString(2).padStart(4,'0'),pair=(n,i,j)=>bits(n)[i]+bits(n)[j];
+  head.append(el('th','','BD / AC'));order.slice(0,4).forEach(n=>head.append(el('th','',pair(n,0,2))));
+  for(let r=0;r<4;r++){const row=table.insertRow();row.append(el('th','',pair(order[r*4],1,3)));for(let c=0;c<4;c++){const i=r*4+c;cell(order[i],i,row.insertCell())}}
+ }else{
+  ['Nr.','A','B','C','D','Y'].forEach(v=>head.append(el('th','',v)));
+  order.forEach((n,i)=>{const row=table.insertRow();[n,...n.toString(2).padStart(4,'0')].forEach(v=>row.insertCell().textContent=v);cell(n,i,row.insertCell())});
+ }
+ holder.append(table,el('p','muted','Antippen ändert den Wert: offen → 0 → 1.'));root.append(holder);
 }
 function renderPackages(task,root){
  const holder=taskCard(task),choices=task.candidates||[],selected=new Set(answers.packages||[]);
@@ -216,6 +227,7 @@ function render(){
  $('competencies').textContent=Array.isArray(payload.lesson.competencies)&&payload.lesson.competencies.length?'Kompetenzen: '+payload.lesson.competencies.join(' · '):'';
  const root=$('tasks');root.replaceChildren();
  assignment.items.forEach(task=>{if(task.type==='choice')renderChoice(task,root);else if(task.type==='vector'||task.type==='kv')renderVector(task,root);else if(task.type==='packages')renderPackages(task,root);else if(task.type==='circuit')renderCircuit(task,root)});
+ if(payload.lesson.level===3&&root.children.length===5){root.classList.add('q1-kv-assessment');const cards=[...root.children],col=el('div','q1-assessment-terms');cards[2].before(col);col.append(cards[2],cards[3]);const d=el('details','q1-reference q1-assessment-circuit');d.append(el('summary','','Schaltungsentwicklung · 15 %'));cards[4].before(d);d.append(cards[4]);}
  $('loading').classList.add('hidden');$('missionApp').classList.remove('hidden');
 }
 $('answerForm').addEventListener('submit',async e=>{

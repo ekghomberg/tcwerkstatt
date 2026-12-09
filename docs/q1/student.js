@@ -2,7 +2,10 @@
 (() => {
 const $=id=>document.getElementById(id), storageKey='logic:q1-course';
 const login=$('loginPanel'), dashboard=$('dashboard'), status=$('loginStatus');
-let courseId=localStorage.getItem(storageKey)||'', data=null;
+let courseId=localStorage.getItem(storageKey)||'', data=null, paused=false;
+const linkedCode=$('courseCode').value.trim().toUpperCase();
+const normalizeName=value=>String(value||'').trim().normalize('NFC').toLocaleLowerCase('de-DE');
+function showLogin(){document.body.classList.remove('student-active');login.classList.remove('hidden');dashboard.classList.add('hidden')}
 const levels=[
  {n:1,title:'Logikgatter',sub:'AND · OR · NOT · NAND · NOR · XOR · XNOR',href:'gatter.html',xp:0},
  {n:2,title:'Schaltnetze',sub:'Anforderung · Wahrheitstabelle · Gleichung · Schaltung',href:'anwendung.html',xp:1},
@@ -37,6 +40,7 @@ function renderLevels(){
 function renderLessons(){
  const root=$('lessons');root.replaceChildren();
  const lessons=data.lessons||[], available=lessons.filter(l=>l.open&&(data.levels||[]).includes(l.level));
+ $('lessonCount').textContent='('+available.length+')';if(available.some(l=>!l.published&&!l.submitted))$('tests').open=true;
  if(!available.length){const p=document.createElement('p');p.className='muted';p.textContent='Zurzeit ist keine bewertete Mission geöffnet. Deine Lehrkraft gibt sie hier frei.';root.append(p);return}
  available.forEach(l=>{
   const card=document.createElement('article');card.className='card';
@@ -48,7 +52,7 @@ function renderLessons(){
  });
 }
 function renderGrades(){
- const root=$('grades');root.replaceChildren();const arr=data.grades||[];
+ const root=$('grades');root.replaceChildren();const arr=data.grades||[];$('gradeCount').textContent='('+arr.length+')';
  if(!arr.length){const p=document.createElement('p');p.className='muted';p.textContent='Noch keine Note freigegeben.';root.append(p);return}
  const table=document.createElement('div');table.className='tablewrap';const t=document.createElement('table');t.className='data';
  const head=t.insertRow();['Mission','Level','Note','Rückmeldung'].forEach(x=>{const th=document.createElement('th');th.textContent=x;head.append(th)});
@@ -83,20 +87,24 @@ function render(){
  renderLessons();renderLevels();renderGrades();loadChallenge().catch(e=>{const p=document.createElement('p');p.className='bad';p.textContent='XP-Mission konnte nicht geladen werden: '+(e.message||'Verbindung fehlgeschlagen.');$('challengeBox').replaceChildren(p)});
 }
 async function refresh(){
- if(!courseId||!window.TW.cloud.hasSession()){document.body.classList.remove('student-active');login.classList.remove('hidden');dashboard.classList.add('hidden');return}
- try{data=await window.TW.api('logic/studentDashboard',{course:courseId});login.classList.add('hidden');dashboard.classList.remove('hidden');document.body.classList.add('student-active');render()}
- catch(e){if(e.status===401||e.status===403||String(e.message).includes('NOT_JOINED')){courseId='';localStorage.removeItem(storageKey);document.body.classList.remove('student-active');login.classList.remove('hidden');dashboard.classList.add('hidden');say(status,'Melde dich bitte mit deinem Vornamen und dem Kurscode an.','')}else say(status,e.message||'Deine Daten konnten nicht geladen werden.','error')}
+ if(!courseId||!window.TW.cloud.hasSession()||paused){showLogin();return}
+ try{data=await window.TW.api('logic/studentDashboard',{course:courseId});if(linkedCode&&linkedCode!==String(data.course.code).toUpperCase()&&!$('loginForm').dataset.joined){showLogin();$('studentName').value=data.student.name;say(status,'Dieser Link führt zu einem anderen Kurs. Bestätige deinen Namen, um ihm beizutreten.','');return}login.classList.add('hidden');dashboard.classList.remove('hidden');document.body.classList.add('student-active');render()}
+ catch(e){if(e.status===401||e.status===403||String(e.message).includes('NOT_JOINED')){courseId='';localStorage.removeItem(storageKey);document.body.classList.remove('student-active');login.classList.remove('hidden');dashboard.classList.add('hidden');say(status,'Melde dich bitte mit deinem Vornamen und dem Kurscode an.','')}else {showLogin();say(status,e.message||'Deine Daten konnten nicht geladen werden.','error')}}
 }
 $('loginForm').addEventListener('submit',async e=>{
  e.preventDefault();const button=$('joinButton');button.disabled=true;say(status,'Anmeldung wird geprüft …');
  try{
-  const result=await window.TW.api('logic/join',{name:$('studentName').value.trim(),code:$('courseCode').value.trim().toUpperCase()});
+  const name=$('studentName').value.trim(),code=$('courseCode').value.trim().toUpperCase();
+  if(data&&window.TW.cloud.hasSession()&&String(data.course.code).toUpperCase()===code){if(normalizeName(name)!==normalizeName(data.student.name)){say(status,'Auf diesem Gerät ist ein anderer Schülerzugang gespeichert. Gib deinen eigenen gespeicherten Namen ein oder wende dich an die Lehrkraft.','error');return}paused=false;$('loginForm').dataset.joined='1';await refresh();return}
+  const result=await window.TW.api('logic/join',{name,code});
   if(!result||!result.ok){say(status,result?.message||'Kurscode oder Vorname stimmt nicht.','error');return}
-  courseId=result.course.id;localStorage.setItem(storageKey,courseId);say(status,'Du bist im Kurs.','success');await refresh()
+  courseId=result.course.id;localStorage.setItem(storageKey,courseId);if(normalizeName(name)!==normalizeName(result.student?.name)){say(status,'Für diesen Browser existiert bereits ein anderer Zugang. Bitte verwende deinen gespeicherten Namen.','error');return}paused=false;$('loginForm').dataset.joined='1';say(status,'Du bist im Kurs.','success');await refresh()
  }catch(err){say(status,err.message||'Anmeldung fehlgeschlagen. Prüfe deine Verbindung.','error')}
  finally{button.disabled=false}
 });
-$('logoutButton').addEventListener('click',async()=>{try{await window.TW.api('student/logout')}catch{}courseId='';localStorage.removeItem(storageKey);document.body.classList.remove('student-active');dashboard.classList.add('hidden');login.classList.remove('hidden');say(status,'Du wurdest abgemeldet.','success')});
+$('pauseButton').addEventListener('click',()=>{if(!data)return;paused=true;$('studentName').value='';$('courseCode').value=data.course.code;$('loginForm').dataset.joined='1';showLogin();say(status,'Dein Zugang bleibt in diesem Browser gespeichert. Gib deinen Namen ein, um weiterzumachen.','');$('studentName').focus()});
+$('logoutButton').addEventListener('click',async()=>{if(!confirm('Nur auf gemeinsam genutzten Geräten sicher abmelden. Danach ist die Wiederherstellung des bisherigen Zugangs ohne Hilfe der Lehrkraft nicht garantiert. Wirklich abmelden?'))return;try{await window.TW.api('student/logout')}catch(e){alert('Abmeldung fehlgeschlagen: '+(e.message||'Bitte erneut versuchen.'));return}courseId='';data=null;paused=false;localStorage.removeItem(storageKey);$('studentName').value='';delete $('loginForm').dataset.joined;showLogin();say(status,'Du wurdest sicher abgemeldet.','success')});
+if(linkedCode&&!courseId){$('studentName').focus()}
 if(new URLSearchParams(location.search).get('login')==='1')say(status,'Melde dich an, um das angeforderte Level zu öffnen.');
 refresh();
 })();

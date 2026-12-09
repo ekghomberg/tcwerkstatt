@@ -14,6 +14,32 @@ function mount(root,stages,labels,{initial=0,after=null,assessment=false}={}){
  // A direct link from a screen reader or bookmark can still open the section.
  window.addEventListener('hashchange',()=>{const index=stages.findIndex(s=>s.id===decodeURIComponent(location.hash.slice(1)));if(index>=0)show(index,true)});
 }
+function fold(node,title){if(!node)return;const d=mk('details',null,'q1-reference');d.append(mk('summary',title));node.before(d);d.append(node);return d}
+function panel(title){const p=mk('section',null,'q1-work-panel');p.append(mk('h2',title));return p}
+function compactBudget(){const root=$('#lesson');if(!root)return;const sections=[...root.children].filter(n=>n.tagName==='SECTION');if(sections.length!==5)return;
+ const [intro,reference,blocks,dnf,quiz]=sections;
+ const brief=mk('div',null,'q1-brief');brief.textContent='Auftrag: Gleiche Funktion für höchstens 100 € statt 280 € (5 € pro Kabel).';
+ intro.before(brief);
+ fold(intro,'Auftrag & ursprünglicher Schaltplan (56 Kabel)');fold(reference,'Gatter-Tafel & Regeln');
+ const workspace=mk('div',null,'q1-three-work');blocks.before(workspace);
+ const truth=panel('Wahrheitstabelle');const t=mk('table',null,'q1-mini-truth');const header=t.insertRow();['A','B','C','D','Y'].forEach(v=>{const h=mk('th',v);header.append(h)});
+ const fill=()=>{const cells=[...$('#introMap').children];if(cells.length!==25)return false;const gray=['00','01','11','10'];for(let n=0;n<16;n++){const bit=n.toString(2).padStart(4,'0'),r=gray.indexOf(bit.slice(0,2)),c=gray.indexOf(bit.slice(2)),row=t.insertRow();[...bit,cells[(r+1)*5+c+1].textContent].forEach((v,j)=>{const td=row.insertCell();td.textContent=v;if(j===4&&v==='1')td.className='q1-one'})}return true};
+ if(!fill()){const o=new MutationObserver(()=>{if(fill())o.disconnect()});o.observe($('#introMap'),{childList:true})}truth.append(t);
+ const kv=panel('KV-Diagramm & Blöcke');const work=blocks.querySelector('.kv-work');kv.append(...work.children);
+ const term=panel('DNF & Schaltung');term.append($('#terms'),$('#formula'),$('#preview'));const note=mk('p','Je Block: A, B, C, D positiv, negiert oder entfällt.','muted');term.insertBefore(note,$('#terms'));
+ workspace.append(truth,kv,term);blocks.remove();dnf.remove();fold(quiz,'Kontrollfragen & Abgabe');
+}
+function compactLockdown(main){const sections=[...main.children].filter(n=>n.tagName==='SECTION');if(sections.length!==8)return;const [intro,truth,training,kv,circuit,end,exit,depth]=sections;
+ const brief=mk('div',null,'q1-brief');const pp=intro.querySelectorAll(':scope > p');brief.append(pp[1].cloneNode(true),pp[2].cloneNode(true));intro.before(brief);
+ fold(intro,'Einsatzmeldung & Türsimulation');fold(training,'KV-Regeln & Paketbeispiele');
+ const w=mk('div',null,'q1-three-work');truth.before(w);const a=panel('Wahrheitstabelle'),b=panel('KV-Diagramm & Pakete'),c=panel('DNF & Vereinfachung');
+ const aside=truth.querySelector('.truth-result-card');a.append($('#truth'),$('#truthCheck'),$('#truthResult'));c.append(aside.querySelector('label'));
+ b.append($('#kv'),$('#kvCheck'),$('#kvResult'));const mode=$('#mode'),save=$('#save'),undo=$('#undo'),clear=$('#clearP');const controls=mk('div',null,'q1-inline-controls');controls.append(mode,save,undo,clear);b.append(controls,$('#feedback'));c.append($('#packages'),kv.querySelector(':scope > label'));const hint=kv.querySelector(':scope > details');if(hint)c.append(hint);
+ w.append(a,b,c);truth.remove();kv.remove();
+ // Move the reference after the main workspace so the task starts above the fold.
+ w.after(training.parentElement);
+ fold(circuit,'Schaltungstest');fold(end,'Endmission');fold(exit,'Exit-Ticket');fold(depth,'Lernpfad & XP');
+}
 function start(){const body=document.body,main=$('main');if(!main)return;
  if(body.classList.contains('q1-teacher')){
    const root=$('#teacherApp');if(!root)return;
@@ -21,25 +47,12 @@ function start(){const body=document.body,main=$('main');if(!main)return;
    mount(root,sections,['Kurs & Anmeldelinks','Lösungen','Unterrichtsstunden','Leistungen & XP','Rückmeldungen'],{initial:3});return;
  }
  if(body.classList.contains('q1-assessment')){
-   const root=$('#tasks');if(!root)return;
-   const attach=()=>{const tasks=Array.from(root.children).filter(n=>n.classList.contains('task'));if(tasks.length>1)mount(root,tasks,tasks.map((_,i)=>String(i+1)),{assessment:true})};
-   const observer=new MutationObserver(attach);observer.observe(root,{childList:true});attach();return;
+   const root=$('#tasks');if(root)root.classList.add('q1-assessment-all');return;
  }
- if(body.classList.contains('q1-budget')){
-   const root=$('#lesson');if(!root)return;const sections=Array.from(root.children).filter(n=>n.tagName==='SECTION');
-   mount(root,sections,['Auftrag','Gatter-Tafel','1 · KV-Blöcke','2 · DNF','3 · Kontrollfragen']);return;
- }
- if(body.classList.contains('q1-lockdown')){
-   const sections=Array.from(main.children).filter(n=>n.tagName==='SECTION');
-   mount(main,sections,['01 · Einsatz','02 · Tabelle','KV-Training','03 · Pakete','04 · Schaltung','05 · Endmission','06 · Exit-Ticket','Lernpfad']);return;
- }
- if(body.classList.contains('q1-gates')){
-   mount(main,[$('.gate-work'),$('#depth')].filter(Boolean),['Gatterlabor & Challenge','Lernpfad']);return;
- }
- if(body.classList.contains('q1-circuits')){
-   const sections=Array.from(main.children).filter(n=>n.tagName==='SECTION');
-   mount(main,sections,['Begriffe','Entwicklungsauftrag','Lernpfad'],{initial:1});return;
- }
+ if(body.classList.contains('q1-budget')){compactBudget();return}
+ if(body.classList.contains('q1-lockdown')){compactLockdown(main);return}
+ if(body.classList.contains('q1-gates')){fold($('#depth'),'Lernpfad & XP');return}
+ if(body.classList.contains('q1-circuits')){fold($('.concept-panel'),'Begriffe & Kurzbeispiele');fold($('#depth'),'Lernpfad & XP');return}
  if(body.classList.contains('q1-memory')){
    const stages=Array.from(main.children).filter(n=>n.tagName==='SECTION'||n.classList.contains('memory-grid'));
    mount(main,stages,['Begriffe','Speicherlabor','Transfer','Lernpfad'],{initial:1});return;

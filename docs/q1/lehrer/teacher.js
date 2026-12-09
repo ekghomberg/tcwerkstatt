@@ -80,7 +80,25 @@ function showReview(row,d){
  $('withdrawGrade').classList.toggle('hidden',!d.grade?.published);
  $('reviewPanel').scrollIntoView({behavior:'smooth',block:'start'});
 }
+function renderProgress(){
+ const anchor=$('resultTable');let root=$('levelProgress');if(!root){root=document.createElement('div');root.id='levelProgress';anchor.before(root)}root.replaceChildren();
+ const h=document.createElement('h3');h.textContent='Lernpfad · Fortschritt aller Schüler';root.append(h);
+ const hint=document.createElement('p');hint.className='muted';hint.textContent='Kernpfad: 3 Pflichtstationen. XP unabhängig von der Note. Versuche werden seit der neuen Erfassung gezählt; Zeitangaben für 02+ sind geschätzte aktive Bearbeitungszeit.';root.append(hint);
+ const wrap=document.createElement('div');wrap.className='tablewrap';const t=document.createElement('table');t.className='data';
+ const levels=['1','2','2plus','3','4'];const head=t.insertRow();['Schüler/in','Level 01','Level 02','Level 02+','Level 03','Level 04','XP gesamt','Notenvorschlag'].forEach(x=>{const th=document.createElement('th');th.textContent=x;head.append(th)});
+ (overview.students||[]).forEach(s=>{const row=t.insertRow();row.insertCell().textContent=s.name;const pp=(overview.progress||[]).filter(p=>p.student===s.id);
+ levels.forEach(l=>{const c=row.insertCell(),p=pp.find(v=>v.level===l);if(!p){c.textContent='Keine Daten';return}
+ const title=document.createElement('strong');title.textContent=l==='2plus'?(p.stations?'Bestanden':p.attempts?'In Bearbeitung':'Offen'):(p.core>=3?'Kernpfad fertig':p.stations||p.attempts?'In Bearbeitung':'Offen');title.className=(l==='2plus'?p.stations:p.core>=3)?'good':'muted';c.append(title);
+ const info=document.createElement('p');info.textContent=(l==='2plus'?(p.best==null?'Noch keine Abgabe':p.best+' % Bestwert'):p.core+'/3 Pflicht · '+p.stations+'/5 gesamt')+' · '+p.xp+' XP';c.append(info);
+ const more=document.createElement('details');const sum=document.createElement('summary');sum.textContent='Details';more.append(sum);const d=document.createElement('p');d.textContent='Erfasste Versuche: '+p.attempts+' · '+(l==='2plus'?'Nicht vollständig richtig: ':'Falsch: ')+p.wrong+(p.duration!=null?' · Zeit ca. '+Math.round(p.duration/60)+' min':' · Zeit nicht erfasst')+(p.last_at?' · zuletzt '+new Date(p.last_at).toLocaleString('de-DE'):'');more.append(d);
+ (p.station_details||[]).forEach(x=>{const line=document.createElement('p');line.textContent=['Discover','Training','Challenge','Deep Dive','Boss Mission'][x.station]+': '+(x.done?'✓':'offen')+' · '+x.attempts+' erfasste Versuche';more.append(line)});c.append(more);
+ });
+ row.insertCell().textContent=pp.reduce((a,p)=>a+Number(p.xp||0),0)+' XP';
+ const c=row.insertCell();const assessed=(overview.results||[]).filter(r=>r.student===s.id&&r.best_score!=null).map(r=>({score:r.best_score,weight:Number((overview.lessons||[]).find(l=>l.id===r.lesson)?.weight||1)}));const kv=pp.find(p=>p.level==='2plus');if(kv?.best!=null)assessed.push({score:kv.best,weight:1});const w=assessed.reduce((a,v)=>a+v.weight,0);if(!w){c.textContent='Noch nicht bewertbar';return}const score=Math.round(assessed.reduce((a,v)=>a+v.score*v.weight,0)/w);const thresholds=[95,90,85,80,75,70,65,60,55,50,45,40,33,27,20];const i=thresholds.findIndex(v=>score>=v);c.textContent=noteLabel(i<0?0:15-i)+' · '+score+' %';});
+ wrap.append(t);root.append(wrap);
+}
 function renderResults(){
+ renderProgress();
  const root=$('resultTable');root.replaceChildren();
  const students=overview?.students||[],lessons=overview?.lessons||[],results=overview?.results||[];
  if(!students.length){const p=document.createElement('p');p.className='muted';p.textContent='Noch keine Schüler angemeldet. Teile den Kurscode LOGIC-Q1 nach deiner Freigabe.';root.append(p);return}
@@ -96,7 +114,7 @@ function renderResults(){
    const g=document.createElement('p');g.textContent='Vorschlag '+noteLabel(r.suggestion)+(r.grade!==null?' · Note '+noteLabel(r.grade):'');g.style.fontWeight='800';cell.append(g);
    const b=document.createElement('button');b.type='button';b.className='quiet';b.textContent='Abgabe prüfen';b.onclick=()=>openReview(r);cell.append(b);
   });
-  const xp=tr.insertCell();xp.textContent=(results.find(x=>x.student===s.id)?.xp||0)+' XP';
+  const xp=tr.insertCell();xp.textContent=((overview.progress||[]).filter(p=>p.student===s.id).reduce((a,p)=>a+Number(p.xp||0),0))+' XP';
  });
  root.append(table);
 }

@@ -4,7 +4,7 @@ const $=id=>document.getElementById(id), query=new URLSearchParams(location.sear
 const status=$('submitStatus');let payload=null,assignment=null,answers={},draftKey='';
 function say(msg,kind){status.textContent=msg;status.className='status'+(kind?' '+kind:'')}
 function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n}
-function draftSave(){try{localStorage.setItem(draftKey,JSON.stringify(answers))}catch{}}
+function draftSave(){try{localStorage.setItem(draftKey,JSON.stringify(answers));window.Q1Draft?.label('✓ Eingaben auf diesem Gerät gespeichert')}catch{window.Q1Draft?.label('Speicher nicht verfügbar – diese Seite nicht schließen!',true)}}
 function exampleFor(task){
  const examples={
   'l1-and':{text:'A=1 und B=1 ergibt Y=1. Sobald einer der beiden Eingänge 0 ist, wird Y=0.',gate:'AND'},
@@ -208,7 +208,7 @@ function render(){
  try{
   const saved=localStorage.getItem(draftKey),legacy=localStorage.getItem(legacyDraftKey);
   answers=JSON.parse(saved||legacy||'{}');
-  if(!saved&&legacy)localStorage.setItem(draftKey,legacy);
+  if(!saved&&legacy)localStorage.setItem(draftKey,legacy);if(saved||legacy)window.Q1Draft?.restored();
  }catch{answers={}}
  $('missionTitle').textContent=payload.lesson.title;
  $('missionMeta').textContent='Level 0'+payload.lesson.level+' · Versuch '+assignment.attempt+(payload.lesson.date?' · '+new Date(payload.lesson.date+'T12:00:00').toLocaleDateString('de-DE'):'');

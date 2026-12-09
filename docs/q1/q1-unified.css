@@ -92,3 +92,46 @@ table{border-collapse:collapse;max-width:100%;margin:7px auto}td,th{padding:4px 
 .q1-assessment-all .q1-reference summary{min-height:32px;font-size:.81rem;padding:5px 2px}
 @media(max-width:900px){.q1-assessment-all.q1-kv-assessment{grid-template-columns:minmax(160px,.8fr) minmax(220px,1.2fr)}.q1-assessment-terms{grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.q1-assessment-all.q1-kv-assessment,.q1-assessment-terms{grid-template-columns:1fr}}
+
+/* Q1 teacher: dense course control dashboard */
+.q1-teacher:has(#teacherApp:not(.hidden)) .hero{display:none!important}
+.q1-teacher:has(#teacherApp:not(.hidden)) footer{display:none}
+.q1-teacher .bar{min-height:40px;padding:4px 10px;gap:6px}
+.q1-teacher .bar nav a:not(.brand){min-height:30px;padding:4px 8px;font-size:.78rem}
+.q1-teacher main.wrap{max-width:none;width:100%;padding:5px 8px;box-sizing:border-box}
+.q1-teacher #teacherApp>.q1-stage-nav{margin:0 0 5px;padding:3px;gap:4px;border-radius:7px;position:sticky;top:0;z-index:6}
+.q1-teacher #teacherApp>.q1-stage-nav button{min-height:34px;padding:5px 7px;font-size:.83rem;border-radius:5px}
+.q1-teacher #teacherApp>.q1-stage-controls{display:none}
+.q1-teacher #teacherApp>#performancePanel{margin:0;padding:5px 7px;border-radius:8px;box-shadow:none}
+.q1-teacher .performance-toolbar{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:0 0 4px}
+.q1-teacher .performance-toolbar h2{font-size:1.04rem;line-height:1.2;margin:0;flex:1}
+.q1-teacher #studentCount{font-size:.78rem;font-weight:500;white-space:nowrap}
+.q1-teacher #overviewStatus{margin:0;font-size:.72rem;max-width:48%}
+.q1-teacher #overviewStatus.success{color:#526659}
+.q1-teacher .performance-toolbar button,.q1-teacher .performance-help summary{min-height:32px;margin:0;padding:4px 8px;font-size:.78rem}
+.q1-teacher .performance-help{position:relative;margin:0}
+.q1-teacher .performance-help>div{position:absolute;right:0;top:100%;z-index:9;width:min(330px,80vw);padding:10px;background:white;border:1px solid #a9bfad;border-radius:6px;box-shadow:0 5px 18px #173a3020;font-size:.82rem}
+.q1-teacher #levelProgress{margin:0}
+.q1-teacher #levelProgress>.tablewrap{max-height:calc(100dvh - 180px);overflow:auto;border-radius:5px}
+.q1-teacher #levelProgress .progress-dense{width:100%;margin:0;border-collapse:separate;border-spacing:0;font-size:.8rem;table-layout:auto}
+.q1-teacher #levelProgress .progress-dense th{position:sticky;top:0;z-index:3;white-space:nowrap;font-size:.75rem;padding:5px 6px;background:#dcebdd}
+.q1-teacher #levelProgress .progress-dense th:first-child{left:0;z-index:4}
+.q1-teacher #levelProgress .progress-dense td{min-width:0;vertical-align:middle;padding:3px 6px;font-size:.8rem;line-height:1.15;white-space:nowrap}
+.q1-teacher #levelProgress .progress-dense td:first-child{min-width:90px;font-weight:650}
+.q1-teacher #levelProgress .progress-dense td:last-child{font-weight:650}
+.q1-teacher #levelProgress .progress-dense p{margin:1px 0;font-size:.73rem;line-height:1.15}
+.q1-teacher .progress-cell-head{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.q1-teacher .progress-cell-head strong{font-size:.77rem;line-height:1.1}
+.q1-teacher .progress-started{color:#805b17}
+.q1-teacher .progress-detail-button{min-height:24px;min-width:26px;font-size:1rem;line-height:1;padding:0 4px;margin:0;border-radius:5px}
+.q1-teacher #lessonOverview{margin:4px 0 0;padding:0 6px}
+.q1-teacher #lessonOverview>summary{min-height:30px;padding:5px 2px;font-size:.8rem}
+.q1-teacher #progressDialog{width:min(690px,94vw);max-height:85dvh;overflow:auto;padding:12px;border:1px solid #a9bfad;background:white;color:#203b2e;border-radius:10px}
+.q1-teacher #progressDialog::backdrop{background:#173a3055}
+.q1-teacher .progress-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.q1-teacher .progress-dialog-head h2{margin:0;font-size:1.15rem}
+.q1-teacher #progressDialogContent p{margin:5px 0;font-size:.9rem}
+.q1-teacher #progressDialogContent details{border:1px solid #d5e0d4;border-radius:6px;padding:3px 7px}
+@media(pointer:coarse){.q1-teacher #teacherApp>.q1-stage-nav button{min-height:40px}.q1-teacher .progress-detail-button{min-width:36px;min-height:30px}}
+@media(max-width:650px){.q1-teacher #overviewStatus{order:6;max-width:none}.q1-teacher #levelProgress>.tablewrap{max-height:calc(100dvh - 220px)}.q1-teacher .performance-toolbar h2{flex-basis:50%}}
+@media print{.q1-teacher #levelProgress>.tablewrap{max-height:none;overflow:visible}.q1-teacher .progress-detail-button,.q1-teacher .performance-toolbar button,.q1-teacher .performance-help{display:none}}

@@ -375,6 +375,7 @@
       reasonFeedback.append(el('strong',review.ok?'✓ Fachliche Aspekte erkannt – die Lehrkraft prüft den Inhalt.':'✗ Begründung überarbeiten'));
       if(review.matched.length)reasonFeedback.append(el('p','Erkannte Aspekte: '+review.matched.join(' · ')));
       for(const issue of review.issues)reasonFeedback.append(el('p','💡 '+issue));
+      for(const caution of review.cautions||[])reasonFeedback.append(el('p','🔎 Prüfe: '+caution));
       if(entry.passed&&!review.ok)reasonFeedback.append(el('p','Dein bereits gespeicherter Abschluss bleibt erhalten.'));
       reason.setAttribute('aria-invalid',String(!review.ok&&!entry.passed));reason.classList.toggle('lf-input-error',!review.ok&&!entry.passed);reason.classList.toggle('lf-input-ok',review.ok);
       return failures+(review.ok?0:1);

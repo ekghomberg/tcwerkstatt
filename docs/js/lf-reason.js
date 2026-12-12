@@ -54,6 +54,14 @@ function assess(task,reason){
  if(task.id===3)flag(/(?:widerstand)[^.]{0,30}(?:uberbruck|weglass|entfern)/,'Prüfe die Schutzwirkung des Vorwiderstands.');
  if(task.id===6)flag(/motor[^.]{0,35}direkt[^.]{0,35}(?:sensor|steuerausgang)/,'Prüfe, ob der Motor direkt aus dem Steuerausgang gespeist werden soll oder ob dies ausdrücklich ausgeschlossen wird.');
  if(task.id===8)flag(/(?:eingeschalt|unter spannung)[^.]{0,30}(?:umsteck|lot|reparier)/,'Prüfe die Aussage zur spannungsfreien Fehlersuche.');
+ // Numeric evidence checks are advisory: a different correct explanation may omit the result.
+ const measurements=[...s.matchAll(/(-?\d+(?:\.\d+)?)\s*(ma\b|ampere\b|a\b|ohm\b|ω|v\b|%|prozentpunkt\w*)/g)].map(x=>({value:Number(x[1]),unit:x[2]}));
+ const has=(value,units,convert=()=>1)=>measurements.some(x=>units.includes(x.unit)&&Math.abs(x.value*convert(x.unit)-value)<=Math.max(.00001,Math.abs(value)*.005));
+ if(task.id===2&&!has(Number(e.a),['ma','a','ampere'],u=>u==='ma'?1:1000))cautions.push('Der berechnete Strom mit passender Einheit ist im Text nicht eindeutig erkannt worden. Vergleiche deinen Rechenweg mit '+Number(e.a).toLocaleString('de-DE')+' mA.');
+ if(task.id===3){if(!has(Number(e.a),['v']))cautions.push('Spannungsabfall am Vorwiderstand im Rechenweg ausdrücklich angeben.');if(!has(Number(e.b),['ohm','ω']))cautions.push('Den berechneten Mindestwiderstand mit Einheit ausdrücklich angeben.');}
+ if(task.id===4&&!has(Number(e.a),['%','prozentpunkt','prozentpunkte']))cautions.push('Nenne den konkreten Messwertabstand in Prozentpunkten.');
+ if(task.id===5&&!has(Number(e.a),['%']))cautions.push('Nenne die konkret berechnete Schwelle und begründe den Abstand zu beiden Bereichen.');
+ if(task.id===6&&(!has(v.motor,['ma','a','ampere'],u=>u==='ma'?1:1000)||!has(v.control,['ma','a','ampere'],u=>u==='ma'?1:1000)))cautions.push('Vergleiche die beiden konkreten Stromstärken aus deiner Variante, nicht nur die Begriffe Steuerstrom und Laststrom.');
  return {ok:issues.length===0,issues,matched,cautions};
 }
 TW.lfReason={assess};

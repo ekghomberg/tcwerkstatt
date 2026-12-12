@@ -48,8 +48,28 @@ async function openStudent(ctx){
   const label=E('label','Trainingsmission '),ms=E('select');titles.forEach((x,i)=>ms.append(new Option((i+1)+' · '+x,String(i+1))));ms.value=String(mission);ms.onchange=()=>{mission=Number(ms.value);lobby()};label.append(ms);area.append(label,E('p','Trainiere freiwillig. Deine Spiele verändern weder Fachnote noch Baufreigabe.'));
   if(info.boss)area.append(E('div','Kurs-Boss aktiviert: '+bossNames[info.boss-1],'ea-alert'));
   const grid=E('div',undefined,'ea-grid');for(const mode of modes){const card=E('article',undefined,'ea-card');card.append(E('div',mode[1],'ea-icon'),E('h3',mode[2]),E('p',mode[4]),E('small','Rekord: '+(info.best?.[mode[0]]??'–')+'/6'),button('Spielen',async()=>{if(running)return;running=true;try{await refresh();if(!info.enabled){lobby();return}await play(mode)}catch(e){running=false;area.append(E('p',e.message))}}));grid.append(card)}area.append(grid);
+  const duel=E('section',undefined,'ea-ranks');duel.append(E('h3','Kursduell · gegen Mitschüler'),E('p','Sechs gleiche Fragen zur ausgewählten Mission. Ihr könnt nacheinander spielen; der Server wertet beide Antworten aus.'),button('Duell suchen / fortsetzen',()=>openDuel(true)),button('Duellstatus',()=>openDuel(false),'ea-secondary'));area.append(duel);
   const ranks=E('section',undefined,'ea-ranks');ranks.append(E('h3','Kurs-Bestenliste · pseudonym'),button('Woche',()=>{tab='week';lobby()},'ea-secondary'),button('Gesamt',()=>{tab='all';lobby()},'ea-secondary'));
   const key=tab==='week'?'week_xp':'xp';const rows=[...(info.ranking||[])].sort((a,b)=>b[key]-a[key]).slice(0,10);rows.forEach((r,i)=>ranks.append(E('p',(i+1)+'. '+(r.me?'Du · ':'')+r.alias+' — '+r[key]+' XP')));area.append(ranks);
+ }
+ async function openDuel(join){
+  if(running)return;running=true;area.replaceChildren();let duel=null;const panel=E('section',undefined,'ea-board'),status=E('p','Duell wird geladen …');area.append(E('h3','Kursduell'),panel,status,button('Zur Arena',()=>{if(stop)stop();lobby()},'ea-secondary'));
+  let timer=null,closed=false;stop=()=>{closed=true;clearInterval(timer)};
+  async function load(action='status'){try{duel=await TW.api('arena/duel',{action,mission});if(closed||!d.isConnected)return;render();}catch(e){if(!closed)status.textContent=e.message}}
+  function render(){clearInterval(timer);panel.replaceChildren();status.textContent='';
+   if(!duel.id){panel.append(E('p','Kein aktuelles Duell.'),button('Gegner suchen',()=>load('join')));return}
+   if(!duel.paired){panel.append(E('p','Warte auf einen Mitschüler für Mission '+duel.mission+'.'),button('Warteschlange verlassen',async()=>{try{await TW.api('arena/duel',{action:'cancel',mission});stop();lobby()}catch(e){status.textContent=e.message}}));timer=setInterval(()=>load(),4000);return}
+   if(duel.own_score!==null){panel.append(E('h3',duel.other_score===null?'Deine Antworten sind abgegeben.':duel.own_score>duel.other_score?'Du hast gewonnen!':duel.own_score===duel.other_score?'Unentschieden!':'Dein Gegner hat gewonnen.'),E('p','Du: '+duel.own_score+'/6 · Gegner: '+(duel.other_score===null?'noch offen':duel.other_score+'/6')));if(duel.other_score===null)timer=setInterval(()=>load(),5000);else panel.append(button('Neues Duell',()=>load('join')));return}
+   panel.append(E('p','Gegner gefunden · Mission '+duel.mission),button('Sechs Aufgaben starten',()=>startQuestions(duel.questions)));
+  }
+  function startQuestions(questions){clearInterval(timer);let i=0,answers=[],locked=false;const deadline=[45000,35000,25000][(info.difficulty||1)-1];
+   function next(){if(closed)return;clearInterval(timer);panel.replaceChildren();if(i===questions.length){status.textContent='Antworten werden ausgewertet …';TW.api('arena/duel',{action:'submit',mission:duel.mission,answers}).then(v=>{if(!closed){duel=v;render()}}).catch(e=>{status.textContent=e.message;panel.append(button('Erneut abgeben',()=>{next()}))});return}
+    const q=questions[i],end=Date.now()+deadline;locked=false;panel.append(E('h3',(i+1)+'/6 · '+q.prompt));const clock=E('p');panel.append(clock);
+    function answer(v){if(locked||closed)return;locked=true;clearInterval(timer);answers.push(v);i++;next()}
+    q.choices.forEach((v,j)=>panel.append(button(v,()=>answer(j),'ea-choice')));timer=setInterval(()=>{const left=Math.max(0,Math.ceil((end-Date.now())/1000));clock.textContent=left+' s';if(!left)answer(-1)},200);
+   }next();
+  }
+  await load(join?'join':'status');
  }
  async function play(mode){
   const kind=mode[0],diff=info.difficulty||1,m=(kind==='quiz'||kind==='fault'||kind==='boss')?mission:mode[3],boss=info.boss||1+rand(4);

@@ -42,7 +42,7 @@ function cells(item,levels){
  for(const p of m.parts){
   const seg=E('button',String(p.id), 'tw-lf-segment '+(p.finished?'done':p.started?'started':'waiting')+(m.current===p.id&&m.done!==8?' current':''));
   seg.type='button';seg.onclick=()=>openMission(item,levels,p.id,seg);seg.dataset.mission=String(p.id);seg.title='Mission '+p.id+' · '+p.title+' · Wissen '+p.q+' / Anwendung '+p.ap+' Versuche';seg.setAttribute('aria-label',seg.title);seg.append(E('small',p.started?'W: '+p.q+' · A: '+p.ap:'–'));grid.append(seg);
- }path.append(grid,E('small',m.done+'/8 abgeschlossen · W = Wissen, A = Anwendung'));
+ }path.append(grid,E('small',m.done+'/8 abgeschlossen','tw-lf-progress'));
  const attempts=E('td',String(m.qTotal+m.aTotal),'tw-lf-attempts');attempts.append(E('small','W '+m.qTotal+' · A '+m.aTotal));
  const grade=E('td',gradeLabel(m.pct),'tw-lf-grade');if(m.pct!==null)grade.append(E('small',Math.round(m.pct)+' % · '+m.max/20+' M.'));
  return {m,cells:[name,active,path,attempts,grade]};

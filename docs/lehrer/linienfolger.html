@@ -7,7 +7,7 @@
   <title>Linienfolger-Freigabe · TechnikWerkstatt</title>
   <link rel="stylesheet" href="../css/app.css">
   <link rel="stylesheet" href="../css/linienfolger.css?v=2.2">
-<link rel="stylesheet" href="../css/compact-header.css?v=20261212-1"><link rel="stylesheet" href="../css/teacher-compact.css?v=20261212-missions"></head>
+<link rel="stylesheet" href="../css/compact-header.css?v=20261212-1"><link rel="stylesheet" href="../css/teacher-compact.css?v=20261212-dense"></head>
 <body class="lf-page">
   <header class="lf-top tw-compact">
     <div class="wrap">
@@ -46,9 +46,9 @@
       <section class="lf-teacher-card" style="padding:20px;margin-top:18px">
         <div class="lf-teacher-tools"><div><h2 style="margin:.1rem 0">Lernstände und Bauzugänge</h2><p class="lf-small">Öffne eine Person, prüfe Antworten und Erklärung, dann gib den Bau frei oder ziehe die Freigabe zurück.</p></div><button class="secondary" id="refresh" type="button">Aktualisieren</button></div>
         <p id="teacherStatus" class="notice" role="status"></p><details class="tw-legend"><summary>Legende und Notenvorschlag</summary><p id="lfLegend"></p></details>
-        <div class="lf-table-wrap">
+        <p class="tw-roster-key">W = Wissenscheck · A = Anwendung · Grün = abgeschlossen · Gelb = begonnen · Mission anklicken für Antworten</p><div class="lf-table-wrap">
           <table class="lf-teacher-table tw-lf-table">
-            <thead><tr><th>Schüler:in</th><th>Letzte Mission</th><th>Missionen 1–8 · Wissens-/Anwendungsversuche</th><th>Versuche gesamt</th><th>Vorschlag</th><th>Prüfung</th><th>Praxisbau</th><th>Aktion</th></tr></thead>
+            <thead><tr><th>Schüler:in</th><th>Letzte Mission</th><th>Missionen 1–8</th><th>Versuche gesamt</th><th>Vorschlag</th><th>Prüfung</th><th>Praxisbau</th><th>Aktion</th></tr></thead>
             <tbody id="students"><tr><td colspan="8">Noch keine Daten geladen.</td></tr></tbody>
           </table>
         </div>
@@ -67,6 +67,6 @@
   <script src="../js/cloud-config.js" defer></script>
   <script src="../js/cloud.js?v=7.2-lf" defer></script>
   <script src="../js/linefollower-applications.js?v=2.2" defer></script>
-  <script src="../js/lf-reason.js?v=20261212" defer></script><script src="../js/lf-overview.js?v=20261212-missions" defer></script><script src="../js/linefollower-teacher.js?v=20261212-missions" defer></script>
+  <script src="../js/lf-reason.js?v=20261212" defer></script><script src="../js/lf-overview.js?v=20261212-dense" defer></script><script src="../js/linefollower-teacher.js?v=20261212-missions" defer></script>
 </body>
 </html>

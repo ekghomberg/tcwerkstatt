@@ -232,10 +232,11 @@ function render(){
 }
 $('answerForm').addEventListener('submit',async e=>{
  e.preventDefault();if(!validAnswers()){say('Bitte fülle zuerst jede Teilaufgabe aus.','error');return}
- const b=$('submitButton');b.disabled=true;say('Abgabe wird sicher gespeichert …');
+ if(!window.confirm('Alle Aufgaben sind ausgefüllt. Diesen Versuch verbindlich abgeben?'))return;
+ draftSave();const b=$('submitButton');b.disabled=true;say('Abgabe wird sicher gespeichert …');
  try{
   const result=await window.TW.api('logic/submit',{assignment:assignment.id,answers:makeSubmission()});
-  localStorage.removeItem(draftKey);$('missionApp').classList.add('hidden');$('submitted').classList.remove('hidden');
+  try{localStorage.removeItem(draftKey)}catch{}$('missionApp').classList.add('hidden');$('submitted').classList.remove('hidden');
   $('submittedText').textContent=result.message||'Die Lehrkraft prüft deine Abgabe. Eine Note erscheint erst nach der Freigabe.';
  }catch(err){const released=String(err.message||'').includes('GRADE_RELEASED');say(released?'Diese Note wurde bereits freigegeben. Weitere Versuche sind geschlossen.':(err.status===401?'Deine Sitzung ist abgelaufen. Melde dich auf der Kursübersicht erneut an. ':'Speichern fehlgeschlagen. Deine Antworten bleiben auf diesem Gerät als Entwurf erhalten. ')+(err.message||''),'error');b.disabled=false}
 });
@@ -243,5 +244,5 @@ try{
  if(!lessonId||!courseId||!window.TW.cloud.hasSession()){location.replace('index.html?login=1');return}
  payload=await window.TW.api('logic/start',{lesson:lessonId});
  render();
-}catch(err){$('loading').textContent=String(err.message||'').includes('LEVEL_LOCKED')?'Schließe zuerst den Kernpfad des vorherigen Levels ab.':err.status===401||err.status===403?'Diese Mission ist nicht verfügbar. Prüfe deine Anmeldung, Kursfreigabe und den Status der Stunde.':err.message||'Die Mission konnte nicht geladen werden.'}
+}catch(err){$('loading').textContent=String(err.message||'').includes('LEVEL_LOCKED')?'Schließe zuerst das Training dieses Levels (mindestens 80 %) und den Kernpfad des vorherigen Levels ab.':err.status===401||err.status===403?'Diese Mission ist nicht verfügbar. Prüfe deine Anmeldung, Kursfreigabe und den Status der Stunde.':err.message||'Die Mission konnte nicht geladen werden.'}
 })();

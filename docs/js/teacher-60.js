@@ -55,6 +55,16 @@ async function save(publish){if(!edit||edit.saving)return;const current=edit;if(
 $('teacherForm').onsubmit=async e=>{e.preventDefault();const btn=e.target.querySelector('button');btn.disabled=true;try{await TW.api('teacher/login',{email:$('email').value.trim(),password:$('password').value});$('password').value='';setLogged(true);await loadCourses()}catch(e){reset();$('loginStatus').textContent=e.message}finally{btn.disabled=false}};
 async function action(fn){try{await fn()}catch(e){msg(e.message)}}
 $('createCourse').onsubmit=e=>{e.preventDefault();if(!confirmLeave())return;action(async()=>{const c=await TW.api('teacher/create',{title:$('courseTitle').value,module:$('courseModule').value});$('courseTitle').value='';await loadCourses(c.id)})};
+$('editCode').onclick=()=>{
+ if(!course||!confirmLeave())return;
+ const value=prompt('Eigenen Kurscode eingeben (6–24 Zeichen: Buchstaben, Zahlen, Bindestriche). Der alte Code gilt danach nicht mehr.',course.code.toUpperCase());
+ if(value===null)return;
+ const code=value.trim();
+ if(code.toLowerCase()===String(course.code).toLowerCase())return;
+ if(!/^[a-z0-9][a-z0-9-]{4,22}[a-z0-9]$/i.test(code)){msg('Bitte 6–24 Buchstaben, Zahlen oder Bindestriche eingeben. Anfang und Ende müssen Buchstaben oder Zahlen sein.');return;}
+ const id=course.id;
+ action(async()=>{await TW.api('teacher/setCode',{code});await loadCourses(id);msg('Kurscode geändert. QR-Anmeldung verwendet jetzt den neuen Code.');});
+};
 $('rotateCode').onclick=()=>{if(course&&confirmLeave()&&confirm('Neuen Kurscode erzeugen? Bestehende Sitzungen bleiben erhalten.'))action(async()=>{await TW.api('teacher/rotate',{});await loadCourses()})};
 $('toggleCourse').onclick=()=>{if(course&&confirmLeave())action(async()=>{await TW.api('teacher/close',{open:!course.is_open});await loadCourses()})};
 $('deleteCourse').onclick=()=>{if(course&&confirm('Kurs und alle Ergebnisse endgültig löschen?'))action(async()=>{await TW.api('teacher/deleteCourse',{});course=null;await loadCourses()})};

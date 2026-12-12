@@ -1,0 +1,21 @@
+
+/* Compact workshop navigation, kept separate from lesson content. */
+body header.tw-compact{position:sticky;top:0;z-index:20}
+body header.tw-compact>.wrap{min-height:44px!important;padding-top:4px!important;padding-bottom:4px!important;display:flex;align-items:center!important;justify-content:space-between;gap:6px 12px!important;flex-wrap:wrap}
+body header.tw-compact .brand{font-size:clamp(.85rem,1.8vw,1.05rem)!important;line-height:1.15!important;gap:6px!important}
+body header.tw-compact .logo{width:29px!important;height:29px!important;min-width:29px!important;border-radius:7px!important;font-size:1rem!important}
+body header.tw-compact .logo svg{width:19px;height:19px}
+body header.tw-compact .session-tools,body header.tw-compact .lf-top-actions{gap:5px!important;align-items:center;flex-wrap:wrap}
+body header.tw-compact button,body header.tw-compact a.secondary,body header.tw-compact a.button,body a.tw-teacher-link{display:inline-flex;align-items:center;justify-content:center;min-height:36px!important;padding:5px 10px!important;font-size:.81rem!important;line-height:1.2!important;border-radius:8px!important;white-space:nowrap;margin:0!important}
+body a.tw-teacher-link{background:#226c55;color:#fff!important;text-decoration:none!important;font-weight:750;border:1px solid #226c55;margin-left:auto!important}
+body header.tw-compact .progress-top{min-width:0;max-width:130px;font-size:.8rem}
+body header.tw-compact .brand{flex-shrink:0}
+body header.tw-compact .tw-teacher-link{order:10}
+body .tw-course-actions{display:flex;flex-wrap:wrap;gap:7px}
+body .tw-course-actions button{min-height:38px;padding:7px 12px}
+body .tw-teacher-strip{position:sticky;top:0;z-index:30;background:#fff;border-bottom:1px solid #dce7e1;display:flex;justify-content:flex-end;align-items:center;padding:4px 12px;min-height:44px;box-sizing:border-box}
+body header.bar.tw-compact{min-height:44px!important;padding-block:4px!important;gap:7px!important}
+body header.bar.tw-compact nav{gap:6px!important;flex-wrap:wrap;justify-content:flex-end}
+body header.bar.tw-compact nav a{padding:5px 9px!important;min-height:34px!important;font-size:.81rem!important}
+@media(max-width:620px){body header.tw-compact>.wrap{gap:4px 7px!important}body header.tw-compact .brand{flex-shrink:1}body header.tw-compact .brand small{display:none}body header.tw-compact button,body header.tw-compact a.secondary,body header.tw-compact a.button,body a.tw-teacher-link{min-height:40px!important;padding:5px 8px!important}body header.tw-compact .progress-top{max-width:90px}body header.tw-compact .session-tools,body header.tw-compact .lf-top-actions{order:20;flex-basis:100%}}
+@media print{.tw-teacher-strip,.tw-teacher-link{display:none!important}}

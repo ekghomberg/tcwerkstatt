@@ -105,6 +105,7 @@ case 'logic/createCourse':return rpc('logic_create',{p_title:data.title,p_code:d
 case 'logic/manage':return rpc('logic_manage',{p_course:data.course,p_code:data.code,p_levels:data.levels,p_open:data.open});
 case 'logic/createLesson':return rpc('logic_lesson_create_v2',{p_course:data.course,p_title:data.title,p_date:data.date,p_level:data.level,p_competencies:data.competencies,p_weight:data.weight});
 case 'logic/lessonOpen':return rpc('logic_lesson_set_open',{p_lesson:data.lesson,p_open:data.open});
+case 'logic/deleteStudents':return rpc('logic_delete_students',{p_course:data.course,p_students:data.students});
 case 'logic/overview':return rpc('logic_overview',{p_course:data.course});
 case 'logic/attemptDetail':return rpc('logic_attempt_detail',{p_lesson:data.lesson,p_student:data.student});
 case 'logic/review':return rpc('logic_review',{p_lesson:data.lesson,p_student:data.student,p_grade:data.grade,p_publish:data.publish,p_feedback:data.feedback});

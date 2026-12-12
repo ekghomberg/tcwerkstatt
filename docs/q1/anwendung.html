@@ -58,7 +58,7 @@ $('check').onclick=async()=>{
  const b=$('check');b.disabled=true;$('task').disabled=true;$('result').textContent='Antwort wird geprüft …';
  try{
   const result=await window.TW.api('logic/trainingSolution',{level:2,activity:current.id,course:localStorage.getItem('logic:q1-course'),response:{outputs,equation}});
-  $('result').textContent=result.correct+' / '+result.total+' Tabellenwerte korrekt.';
+  $('result').textContent=result.correct+' / '+result.total+' Tabellenwerte korrekt.';window.dispatchEvent(new Event('q1-training-updated'));
   window.Q1Hints?.result('circuit:'+current.id,result.correct===result.total,$('result'),'Markiere in der Aufgabenbeschreibung die gleichzeitig notwendigen Bedingungen und die Alternativen. Prüfe jede Zeile einzeln.','Berechne zuerst das Ergebnis der ersten Verknüpfung. Berücksichtige danach den dritten Eingang und eine mögliche Negation.');
   if(result.correct!==result.total){$('solutionDetails').hidden=true;$('solutionDetails').classList.add('hidden');return;}
   $('solution').textContent=result.solution.equation+' · '+result.solution.explanation;
@@ -68,4 +68,4 @@ $('check').onclick=async()=>{
  finally{b.disabled=false;$('task').disabled=false}
 };
 $('symbolTools').addEventListener('click',e=>{const b=e.target.closest('button[data-symbol]');if(!b)return;const field=$('equation');field.setRangeText(b.dataset.symbol,field.selectionStart,field.selectionEnd,'end');saveTask();field.focus()});
-load();</script><script src="q1-hints.js?v=20261209-6"></script><script src="logic-depth.js?v=q1-p1p2-20261212-1"></script><script src="logic-page.js?v=q1-all-20261209-5"></script><script src="q1-stages.js?v=q1-workspace-20261209-10"></script></body></html>
+load();</script><script src="q1-hints.js?v=20261209-6"></script><script src="logic-depth.js?v=q1-p1p2-20261212-3"></script><script src="logic-page.js?v=q1-all-20261209-5"></script><script src="q1-stages.js?v=q1-workspace-20261209-10"></script></body></html>

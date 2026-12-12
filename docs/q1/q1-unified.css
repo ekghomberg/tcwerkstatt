@@ -245,3 +245,13 @@ body.q1-teacher #levelProgress .ef-legend{margin:2px 0}
 @media(max-width:739px){body.home-page #dashboard #levelCards,body.home-page #dashboard #levelCards:has(>:nth-child(5)){grid-template-columns:repeat(2,minmax(0,1fr))}body.q1-level-page .q1-three-work{grid-template-columns:1fr}body.q1-circuits .q1-exercise-grid{grid-template-columns:1fr}.q1-ipad-toolbar .q1-title{flex-basis:100%;order:-1}.q1-ipad-toolbar .q1-back,.q1-ipad-toolbar .qfb-open,.q1-ipad-toolbar .tw-teacher-link{min-height:44px!important}}
 @media(max-width:390px){body.home-page #dashboard #levelCards{grid-template-columns:1fr}}
 }
+
+@media screen{
+ body.q1-level-page .q1-original-title{display:none!important}
+ .q1-ipad-toolbar .q1-extra-tools[open]>nav{position:absolute;right:0;top:100%;display:grid;gap:4px;min-width:215px;background:#fff;border:1px solid #c8d8ca;border-radius:8px;padding:6px;z-index:10}
+ body.q1-circuits .q1-exercise-grid #scenarioExample{margin-top:4px}
+ body.q1-lockdown .q1-three-work .q1-work-panel #packages button{min-height:32px;padding:3px 6px}
+ body.q1-budget #lesson[hidden]{display:none!important}
+ body.q1-gates .gate-work>section>p:first-of-type{font-size:.87rem}
+}
+@media print{.q1-ipad-toolbar{display:none!important}}

@@ -28,6 +28,17 @@
     return indices;
   }
 
+  function rotatedIndices(count,seed,attempt=0,correct=null,slot=null){
+    const order=shuffleIndices(count,seed);
+    if(!count)return order;
+    const shift=slot===null?attempt%count:((order.indexOf(correct)-slot-attempt)%count+count)%count;
+    return order.slice(shift).concat(order.slice(0,shift));
+  }
+  function quizOrder(level,question,index,displayIndex){
+    const count=question.choices.length;
+    const offset=shuffleIndices(count,studentSeed+'|slots|'+level.id)[0];
+    return rotatedIndices(count,studentSeed+'|lf|'+level.id+'|'+index,Number(state.attempts[String(level.id)])||0,question.correct,(displayIndex+offset)%count);
+  }
   const blankState = () => ({
     version: 1,
     activeLevel: 1,
@@ -184,7 +195,7 @@
     const key = 'l' + level.id + 'q' + (index + 1);
     const saved = state.answers[key];
     const isLocked = state.completed.includes(level.id) || (level.id === 8 && state.readyForReview);
-    shuffleIndices(question.choices.length, studentSeed + '|lf|' + key + '|options').forEach(optionIndex => {
+    quizOrder(level,question,index,displayIndex).forEach(optionIndex => {
       const choice = question.choices[optionIndex];
       const button = document.createElement('button');
       button.type = 'button';
@@ -283,7 +294,7 @@
       let input;
       if(f.type==='select'){
         input=el('select');input.append(new Option('Bitte auswählen …',''));
-        shuffleIndices(f.choices.length,studentSeed+'|application|'+key+'|'+f.key).forEach(i=>{const [value,name]=f.choices[i];input.append(new Option(name,value));});
+        rotatedIndices(f.choices.length,studentSeed+'|application|'+key+'|'+f.key,Number(entry.attempts)||0).forEach(i=>{const [value,name]=f.choices[i];input.append(new Option(name,value));});
         input.value=entry.values[f.key]??'';
       }else{
         input=el('input');input.type=f.type==='range'?'range':'text';
@@ -379,7 +390,7 @@
       if(entry.passed){
         if(level.id===8&&!state.readyForReview&&entry.reason.length<=1000)state.reflection=entry.reason;
         renderLesson();saveSoon();await saveNow();
-      }else{status.textContent='Noch '+failures+' Eingabe(n) zu überarbeiten · Versuch '+entry.attempts+'. Die markierten Felder zeigen dir, was fehlt.';saveSoon();}
+      }else{for(const f of task.fields){if(f.type!=='select')continue;const input=controls.get(f.key),selected=input.value;const order=rotatedIndices(f.choices.length,studentSeed+'|application|'+key+'|'+f.key,entry.attempts);input.replaceChildren(new Option('Bitte auswählen …',''));for(const i of order){const [value,name]=f.choices[i];input.append(new Option(name,value));}input.value=selected;}status.textContent='Noch '+failures+' Eingabe(n) zu überarbeiten · Versuch '+entry.attempts+'. Die markierten Felder zeigen dir, was fehlt.';saveSoon();}
     };
     section.append(button,status);return section;
   }

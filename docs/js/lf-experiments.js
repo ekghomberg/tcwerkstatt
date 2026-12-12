@@ -76,16 +76,35 @@ function sensorLab(thresholdMode){
  p.feedback.textContent='Messwert: '+value+' %. '+(thresholdMode?'Schwelle: '+threshold+' %. Ergebnis: '+(dark?'Dunkel':'Hell')+'. '+((white===!dark)?'Diese Fläche ist richtig erkannt.':'Diese Fläche wird falsch erkannt. Teste eine andere Schwelle.'):'Vergleiche beide Untergründe bei gleicher Höhe. Fremdlicht und Abstand können die Messung verändern.')+' Didaktisches Modell: Die Werte sind keine realen Messdaten; als Empfänger kann eine geeignete LED, Fotodiode oder ein Fototransistor dienen.';
  }draw();return p.root;
 }
+function transistorModel(high,ub,rb,um,rm){
+ const ib=high?Math.max(0,ub-.7)/rb:0;
+ const limit=Math.max(0,(um-.2)/rm),ic=Math.min(50*ib,limit),vce=um-ic*rm;
+ return {ib,ic,limit,vce,p:vce*ic,mode:ic<=0?'off':50*ib>=limit?'sat':'active'};
+}
 function transistorLab(){
- const p=lab('Transistor-Labor · kleiner Steuerstrom, große Last','Schalte das Steuersignal um und beobachte den Motor. Untersuche im vereinfachten Funktionsmodell, wozu die Freilaufdiode beim Abschalten dient.');
- let high=false,diode=true,spike=false;
- const signal=choices(p,'Steuersignal',[['low','LOW'],['high','HIGH']],'low',x=>{spike=high&&x==='low';high=x==='high';draw()});
+ const p=lab('Transistor-Labor · Basis, Kollektor und Emitter','NPN-Transistor im vereinfachten Modell: Ein kleiner Basisstrom steuert den größeren Kollektorstrom. Die Motorenergie stammt aus der Motorversorgung. Probiere die Regler aus.');
+ let high=false,diode=true,spike=false,ub=5,rb=2200,um=6,rm=60;
+ const signal=choices(p,'Steuersignal',[['low','LOW · 0 V'],['high','HIGH']],'low',x=>{const before=transistorModel(high,ub,rb,um,rm);high=x==='high';spike=before.ic>0&&!high;draw()});
+ const U=slider(p,'HIGH-Steuerspannung',0,5,.1,ub,'V',x=>{ub=x;spike=false;draw()});
+ const R=slider(p,'Basiswiderstand',1000,10000,100,rb,'Ω',x=>{rb=x;spike=false;draw()});
+ const M=slider(p,'Motorversorgung',3,9,.5,um,'V',x=>{um=x;spike=false;draw()});
+ const L=slider(p,'Motor-Ersatzwiderstand',40,120,5,rm,'Ω',x=>{rm=x;spike=false;draw()});
  const protect=choices(p,'Freilaufdiode',[['yes','Vorhanden'],['no','Nicht vorhanden']],'yes',x=>{diode=x==='yes';spike=false;draw()});
- reset(p,()=>{high=false;diode=true;spike=false;signal.set('low',false);protect.set('yes',false);draw()});
+ const stats=E('div',undefined,'lf-lab-cards');p.root.insertBefore(stats,p.feedback);
+ const guide=E('div',undefined,'lf-work-guide');guide.append(E('strong','Dein Experiment – probiere nacheinander:'));
+ const list=E('ol');for(const line of ['Schalte HIGH und LOW. Vergleiche Basisstrom und Motorstrom.','Schalte HIGH und vergrößere den Basiswiderstand. Beobachte die Auswirkung auf den Motorstrom.','Schalte HIGH und danach LOW, einmal mit und einmal ohne Freilaufdiode. Vergleiche die Abschaltvorgänge.'])list.append(E('li',line));guide.append(list);p.root.insertBefore(guide,p.g);
+ reset(p,()=>{high=false;diode=true;spike=false;ub=5;rb=2200;um=6;rm=60;signal.set('low',false);protect.set('yes',false);U.set(ub,false);R.set(rb,false);M.set(um,false);L.set(rm,false);draw()});
  function draw(){
- const motor=`<g transform="translate(500 112)"><circle r="42" fill="#dce9df" stroke="#376c4b" stroke-width="4"/><g>${high?'<animateTransform attributeName="transform" type="rotate" from="0" to="360" dur=".7s" repeatCount="indefinite"/>':''}<path d="M-25 0H25M0 -25V25" stroke="#39764e" stroke-width="8" stroke-linecap="round"/><circle r="9" fill="#f1cc68"/></g></g>`;
- p.draw(defs+box(15,76,155,62,high?'HIGH':'LOW')+arrow(170,107,235,107)+box(235,76,180,62,high?'Transistor leitet':'Transistor sperrt')+arrow(415,107,454,107)+motor+box(246,10,155,40,'Motorversorgung')+arrow(325,50,325,76)+txt(93,169,'Steuerpfad')+txt(500,177,high?'Motor läuft':'Motor steht')+(diode?'<path d="M460 200H545" stroke="#478459" stroke-width="3"/><path d="M495 190L513 200L495 210Z M515 190V210" stroke="#478459" fill="#a5d4a0" stroke-width="2"/>'+txt(502,231,'Freilaufdiode aktiv'):'')+(spike&&!diode?'<path d="M300 180l18 -29 -4 23 25 -8 -29 34 4 -25z" fill="#c45234"/>'+txt(320,223,'Abschaltspitze!','#a6422e'):'') ,'Steuersignal schaltet den Motor; Schutz durch Freilaufdiode');
- p.feedback.classList.toggle('lf-lab-warning',spike&&!diode);p.feedback.textContent=high?'HIGH: Transistor leitet, der Motor wird aus seiner Versorgung betrieben.':'LOW: Transistor sperrt, der Motor steht. '+(spike?(diode?'Beim Abschalten bietet die Freilaufdiode dem Induktionsstrom einen Pfad.':'Ohne Freilaufdiode kann beim Abschalten eine hohe Induktionsspannung entstehen.'):'Schalte zuerst HIGH und dann LOW. Vergleiche beide Schutzvarianten.');
+ const a=transistorModel(high,ub,rb,um,rm),on=a.ic>0,baseOn=a.ib>0,speed=clamp(a.ic/Math.max(a.limit,.0001),0,1);
+ const motor=`<g transform="translate(440 65)"><circle r="28" fill="#e1eee1" stroke="#396c4a" stroke-width="3"/><g>${on?`<animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="${2.5-2*speed}s" repeatCount="indefinite"/>`:''}<path d="M-16 0H16M0 -16V16" stroke="#39764e" stroke-width="6" stroke-linecap="round"/></g><circle r="5" fill="#e5b841"/></g>`;
+ const flow=(d,color)=>`<path d="${d}" fill="none" stroke="${color}" stroke-width="4" stroke-dasharray="4 10" class="lf-current-flow" style="animation-duration:1s"/>`;
+ const wire='<g fill="none" stroke="#345b47" stroke-width="3"><path d="M50 145H115M190 145H320M50 145V220H440M440 20V37M440 93V110L360 130M360 160L440 185V220M320 125V165"/><path d="M428 220H452M432 228H448M437 235H443"/><circle cx="440" cy="20" r="4" fill="#345b47"/></g>';
+ const transistor='<circle cx="343" cy="145" r="39" fill="none" stroke="#345b47" stroke-width="2"/><path d="M320 137L360 130M320 153L360 160" fill="none" stroke="#345b47" stroke-width="3"/><path d="M350 151L360 160L347 161Z" fill="#345b47"/>';
+ const fly=diode?'<path d="M440 20H545V48M545 80V110H440" fill="none" stroke="#345b47" stroke-width="2"/><path d="M532 48H558M532 78L545 50L558 78Z" fill="#ead49a" stroke="#345b47" stroke-width="2"/>'+txt(545,137,'Freilaufdiode'):'';
+ p.draw(wire+transistor+motor+fly+'<rect x="115" y="130" width="75" height="30" fill="#f3d37e" stroke="#705a2b" stroke-width="2"/>'+txt(152,118,'Rᵦ = '+rb+' Ω')+txt(77,131,high?fmt(ub)+' V':'0 V')+txt(440,16,'+ '+fmt(um)+' V')+txt(288,133,'B')+txt(382,118,'C')+txt(382,179,'E')+txt(343,200,'NPN')+txt(440,252,'Gemeinsame Masse')+(baseOn?flow('M50 145H115M190 145H320M320 153L360 160L440 185V220','#3185b6'):'')+(on?flow('M440 20V37M440 93V110L360 130M360 160L440 185V220','#d2a229'):'')+(spike&&diode?flow('M440 93V110H545V80M545 48V20H440V37','#5c9859'):'')+(spike&&!diode?'<path d="M488 151l20 -28 -6 21 24 -7 -28 30 4 -21z" fill="#b84334"/>'+txt(537,186,'Spannungsspitze!','#a6422e'):'')+txt(110,206,'Blau: Basisstrom','#26749e',14)+txt(145,246,'Gelb: Laststrom','#957219',14),'NPN-Modell mit Basiswiderstand, Motor und Freilaufdiode');
+ stats.replaceChildren();for(const [label,value] of [['Basisstrom Iᵦ',fmt(a.ib*1000,3)+' mA · '+fmt(a.ib,6)+' A'],['Kollektorstrom I꜀',fmt(a.ic*1000,3)+' mA · '+fmt(a.ic,6)+' A'],['Spannung U꜀ₑ',fmt(a.vce,2)+' V']]){const card=E('div',undefined,'lf-lab-card');card.append(E('strong',label),E('b',value));stats.append(card)}
+ p.feedback.classList.toggle('lf-lab-warning',spike&&!diode||a.mode==='active');
+ p.feedback.textContent=(a.mode==='off'?'Sperrbereich: Ohne ausreichenden Basisstrom fließt kein Motorstrom.':a.mode==='sat'?'Sättigung: Der Transistor ist als Schalter weitgehend durchgeschaltet.':'Aktiver Bereich: Der Basisstrom reicht im Modell nicht zum vollständigen Durchschalten. Am Transistor fällt Spannung ab.')+(spike?(diode?' Beim Abschalten kann der Induktionsstrom über die Freilaufdiode abklingen.':' Ohne Freilaufdiode droht eine Induktionsspannungsspitze.'):'')+' Modell: U_BE = 0,7 V, Stromverstärkung 50, U_CE,sat = 0,2 V. Die Motoranimation zeigt nur die relative Stromstärke, keine berechnete Drehzahl. Keine Verdrahtungsanleitung für den realen Bausatz.';
  }draw();return p.root;
 }
 function driveLab(){

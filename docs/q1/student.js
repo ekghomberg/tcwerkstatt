@@ -40,12 +40,12 @@ function levelArt(l){
 function renderLevels(){
  const root=$('levelCards');root.replaceChildren();
  levels.filter(l=>l.n!==4||(data.levels||[]).includes(4)).forEach(l=>{
-  const enabled=(data.configuredLevels||data.levels||[]).includes(l.n),unlocked=(data.levels||[]).includes(l.n),a=document.createElement(unlocked?'a':'article');
+  const enabled=(data.configuredLevels||data.levels||[]).includes(l.n),unlocked=(data.levels||[]).includes(l.n)&&(!l.plus||data.trainingReady?.['2']!==false),a=document.createElement(unlocked?'a':'article');
   a.className='card cardlink';if(unlocked)a.href=l.href;
   const tag=document.createElement('span');tag.className='leveltag';tag.textContent='LEVEL 0'+l.n+(l.plus?'+':'')+(unlocked?' · FREI':enabled?' · 🔒 NÄCHSTES LEVEL':' · 🔒 GESPERRT');a.append(tag,levelArt(l));
   const title=document.createElement('h3');title.textContent=l.title;a.append(title);
   const text=document.createElement('p');text.className='muted';text.textContent=l.sub;a.append(text);
-  const push=document.createElement('strong');push.className='push';push.textContent=unlocked?(l.plus?(data.kvPlus?.done?'Bestanden · 300 XP':data.kvPlus?.attempts?'Weiter üben · Bestwert '+data.kvPlus.best+' %':'Mission starten · 300 XP'):'Training öffnen'):enabled?'Schließe zuerst den Kernpfad von Level 0'+String(l.n-1)+' ab':'Noch nicht für den Kurs freigegeben';a.append(push);root.append(a);
+  const push=document.createElement('strong');push.className='push';push.textContent=unlocked?(l.plus?(data.kvPlus?.done?'Bestanden · 300 XP':data.kvPlus?.attempts?'Weiter üben · Bestwert '+data.kvPlus.best+' %':'Mission starten · 300 XP'):'Training öffnen'):enabled?(l.plus&&(data.levels||[]).includes(2)?'Zuerst das Training in Level 02 bestehen':'Schließe zuerst den Kernpfad von Level 0'+String(l.n-1)+' ab'):'Noch nicht für den Kurs freigegeben';a.append(push);root.append(a);
  });
 }
 function renderLessons(){
@@ -59,7 +59,7 @@ function renderLessons(){
   const h=document.createElement('h3');h.textContent=l.title;card.append(h);
   const meta=document.createElement('p');meta.className='muted';meta.textContent=(l.date?new Date(l.date+'T12:00:00').toLocaleDateString('de-DE')+' · ':'')+(l.published?'Note freigegeben · weitere Versuche geschlossen':'Versuche: '+(l.attempts||0)+' · beste vollständige Abgabe zählt');card.append(meta);
   if(Array.isArray(l.competencies)&&l.competencies.length){const c=document.createElement('p');c.textContent=l.competencies.join(' · ');card.append(c)}
-  if(l.published){const done=document.createElement('strong');done.className='good';done.textContent='Bewertet · Ergebnis siehe Notenbereich';card.append(done)}else{const b=document.createElement('button');b.type='button';b.textContent=l.submitted?'Weiterer Versuch':'Mission starten';b.onclick=()=>location.href='assessment.html?lesson='+encodeURIComponent(l.id);card.append(b)}root.append(card);
+  if(!l.published&&data.trainingReady?.[String(l.level)]===false){const p=document.createElement('p');p.className='muted';p.textContent='🔒 Zuerst das Training dieses Levels bestehen.';card.append(p)}else if(l.published){const done=document.createElement('strong');done.className='good';done.textContent='Bewertet · Ergebnis siehe Notenbereich';card.append(done)}else{const b=document.createElement('button');b.type='button';b.textContent=l.submitted?'Weiterer Versuch':'Mission starten';b.onclick=()=>location.href='assessment.html?lesson='+encodeURIComponent(l.id);card.append(b)}root.append(card);
  });
 }
 function renderGrades(){

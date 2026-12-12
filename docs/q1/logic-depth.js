@@ -132,7 +132,8 @@
       const next=level+1;
       if((data.levels||[]).includes(next)){
         progress(questions,'Kernpfad bestanden · Level 0'+next+' ist freigeschaltet.');
-        const a=document.createElement('a');a.className='button quiet';a.href=paths[level];a.textContent='Weiter zu Level 0'+next+' →';
+        if(root.querySelector('a.q1-next-level'))return;
+        const a=document.createElement('a');a.className='button quiet q1-next-level';a.href=paths[level];a.textContent='Weiter zu Level 0'+next+' →';
         root.append(a);
       }else if((data.configuredLevels||[]).includes(next)){
         progress(questions,'Kernpfad bestanden · Level 0'+next+' wird jetzt freigeschaltet.');
@@ -146,6 +147,10 @@
     if(!course){progress([],'Melde dich auf der Kursübersicht an, um den Lernpfad zu öffnen.');return}
     try{
       const questions=await Promise.all(names.map((_,station)=>window.TW.api('logic/xpQuestion',{level,station,course})));
+      const reload=button('Trainingsstand aktualisieren',()=>start(),'button quiet');
+      root.append(reload);
+      const training=questions.find(q=>q.training);
+      if(training){const p=document.createElement('p');p.className='muted';p.textContent=training.training;root.append(p);}
       progress(questions);
       questions.forEach((q,station)=>{
         const box=document.createElement('details');box.className='card depth-station';box.open=!q.done&&station===questions.findIndex(x=>!x.done);
@@ -153,7 +158,12 @@
         box.addEventListener('toggle',()=>{if(box.open)activeStation=station;else if(activeStation===station)activeStation=-1});
         box.addEventListener('pointerdown',()=>{if(box.open)activeStation=station});box.addEventListener('focusin',()=>{if(box.open)activeStation=station});
         const summary=document.createElement('summary');summary.textContent=names[station]+' · '+q.xp+' XP'+(q.done?' ✓':'');box.append(summary);
-        if(q.done){
+        if(q.locked&&!q.done){
+          const p=document.createElement('p');p.className='muted';p.textContent=q.reason||'Diese Mission wird nach der vorherigen Pflichtstation freigeschaltet.';box.append(p);
+          if(q.reason==='TRAINING_REQUIRED'||q.trainingRequired){
+            box.append(button('Zum Training ↑',()=>{const t=document.querySelector('#quiz,#table,#truth');if(t)t.scrollIntoView({block:'center'});else window.scrollTo(0,0)},'button quiet'));
+          }
+        }else if(q.done){
           const p=document.createElement('p');p.className='good';p.textContent='Station abgeschlossen.';box.append(p);
         }else{
           const prompt=document.createElement('p');prompt.className='depth-question';prompt.textContent=q.question;box.append(prompt);
@@ -175,6 +185,7 @@
               summary.textContent=names[station]+' · '+q.xp+' XP ✓';
               const completed=questions.slice(0,3).every(x=>x.done);
               if(completed)await refreshUnlock(questions);else progress(questions);
+              box.append(button('Weitere Mission öffnen →',()=>start(),'button quiet'));
             }catch(err){
               feedback.textContent=err.message||'Die Antwort konnte nicht gespeichert werden.';
               choices.querySelectorAll('button').forEach(b=>b.disabled=false);

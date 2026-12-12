@@ -19,7 +19,7 @@ let active=null,button=null,dialog=null;
 const el=(tag,txt)=>{const n=document.createElement(tag);if(txt)n.textContent=txt;return n};
 function close(){if(dialog){dialog.remove();dialog=null}}
 function setCourse(course,path,anchorId){
- close();active=course&&course.code&&Boolean(course.is_open??course.open)?{title:course.title,code:String(course.code).toUpperCase(),path}:null;
+ close();active=course&&course.code&&Boolean(course.is_open??course.open)?{title:course.title,code:String(course.code),path}:null;
  const anchor=document.getElementById(anchorId);if(!anchor)return;
  if(!button){button=el('button','▦ QR-Anmeldung');button.type='button';button.className='secondary';button.style.margin='8px 0';button.onclick=show;anchor.insertAdjacentElement('afterend',button)}
  button.hidden=!active;button.disabled=!active;

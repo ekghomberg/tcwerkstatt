@@ -16,7 +16,7 @@ function scoreFor(r){return entry(r)?.published||entry(r)?.score||calc(r,Array(1
 function setLogged(v){logged=v;$('teacherLogin').hidden=v;$('dashboard').hidden=!v}
 function reset(){window.TWQR?.clear();epoch++;edit=null;rows=[];questions={};courses=[];course=null;bundle={weights:[6,24,6,18,6],settings_version:0,grades:[]};TW.cloud.setCourse(null);weightsDirty=false;$('detail').hidden=true;$('overview').hidden=false;setLogged(false)}
 function paintCourses(){const root=$('courses');root.replaceChildren();for(const c of courses){const b=el('button',c.title+(c.module==='energie'?' · WP1':' · EF'));b.setAttribute('aria-pressed',String(course?.id===c.id));b.onclick=()=>selectCourse(c);root.append(b)}
- window.TWQR?.setCourse(course,'../schueler/index.html','courseInfo');$('courseActions').hidden=!course;$('courseInfo').textContent=course?'Kurscode: '+course.code.toUpperCase()+' · '+(course.is_open?'Offen':'Geschlossen'):'Bitte Kurs anlegen oder auswählen.';$('toggleCourse').textContent=course?.is_open?'Kurs schließen':'Kurs öffnen';for(const id of ['excel','pdf','json'])$(id).disabled=!course;}
+ window.TWQR?.setCourse(course,'../schueler/index.html','courseInfo');$('courseActions').hidden=!course;$('courseInfo').textContent=course?'Kurscode: '+course.code+' · '+(course.is_open?'Offen':'Geschlossen'):'Bitte Kurs anlegen oder auswählen.';$('toggleCourse').textContent=course?.is_open?'Kurs schließen':'Kurs öffnen';for(const id of ['excel','pdf','json'])$(id).disabled=!course;}
 function confirmLeave(){if(edit?.saving){msg('Speicherung läuft.');return false}return (!edit?.dirty&&!weightsDirty)||confirm('Nicht gespeicherte Änderungen verwerfen?')}
 async function selectCourse(c,force=false){if(!force&&!confirmLeave())return;if(c?.module==='energie'){location.href='energie.html?course='+encodeURIComponent(c.id);return}epoch++;course=c;TW.cloud.setCourse(c?.id||null);edit=null;weightsDirty=false;rows=[];questions={};bundle={weights:[6,24,6,18,6],settings_version:0,grades:[]};$('detail').hidden=true;$('overview').hidden=false;paintCourses();paintWeights();render();await refresh()}
 async function loadCourses(preferred){courses=await TW.api('teacher/courses');await selectCourse(courses.find(c=>c.id===(preferred||course?.id||new URLSearchParams(location.search).get('course')))||courses[0]||null,true)}
@@ -55,15 +55,17 @@ async function save(publish){if(!edit||edit.saving)return;const current=edit;if(
 $('teacherForm').onsubmit=async e=>{e.preventDefault();const btn=e.target.querySelector('button');btn.disabled=true;try{await TW.api('teacher/login',{email:$('email').value.trim(),password:$('password').value});$('password').value='';setLogged(true);await loadCourses()}catch(e){reset();$('loginStatus').textContent=e.message}finally{btn.disabled=false}};
 async function action(fn){try{await fn()}catch(e){msg(e.message)}}
 $('createCourse').onsubmit=e=>{e.preventDefault();if(!confirmLeave())return;action(async()=>{const c=await TW.api('teacher/create',{title:$('courseTitle').value,module:$('courseModule').value});$('courseTitle').value='';await loadCourses(c.id)})};
-$('editCode').onclick=()=>{
+$('editCode').onclick=async()=>{
  if(!course||!confirmLeave())return;
- const value=prompt('Eigenen Kurscode eingeben (6–24 Zeichen: Buchstaben, Zahlen, Bindestriche). Der alte Code gilt danach nicht mehr.',course.code.toUpperCase());
+ const value=prompt('Eigenen Kurscode eingeben. Der bisherige Code gilt danach nicht mehr.',course.code);
  if(value===null)return;
- const code=value.trim();
- if(code.toLowerCase()===String(course.code).toLowerCase())return;
- if(!/^[a-z0-9][a-z0-9-]{4,22}[a-z0-9]$/i.test(code)){msg('Bitte 6–24 Buchstaben, Zahlen oder Bindestriche eingeben. Anfang und Ende müssen Buchstaben oder Zahlen sein.');return;}
+ const code=value.trim(),status=$('courseCodeStatus'),button=$('editCode');
+ if(!code||code.length>100||/[\u0000-\u001f\u007f]/.test(code)){status.textContent='Bitte einen nicht leeren Code mit maximal 100 Zeichen eingeben.';return;}
  const id=course.id;
- action(async()=>{await TW.api('teacher/setCode',{code});await loadCourses(id);msg('Kurscode geändert. QR-Anmeldung verwendet jetzt den neuen Code.');});
+ button.disabled=true;status.textContent='Kurscode wird gespeichert …';
+ try{await TW.api('teacher/setCode',{code});await loadCourses(id);status.textContent='Kurscode gespeichert. Die QR-Anmeldung ist aktualisiert.';}
+ catch(e){status.textContent='Kurscode konnte nicht geändert werden: '+e.message;}
+ finally{button.disabled=false;}
 };
 $('rotateCode').onclick=()=>{if(course&&confirmLeave()&&confirm('Neuen Kurscode erzeugen? Bestehende Sitzungen bleiben erhalten.'))action(async()=>{await TW.api('teacher/rotate',{});await loadCourses()})};
 $('toggleCourse').onclick=()=>{if(course&&confirmLeave())action(async()=>{await TW.api('teacher/close',{open:!course.is_open});await loadCourses()})};

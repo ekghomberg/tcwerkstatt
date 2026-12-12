@@ -127,7 +127,7 @@ function teacher(){
  if($('tabMaterial'))$('tabMaterial').onclick=()=>switchTab('material');
  const status=r=>r.published?(r.published.project_revision!==r.revision||r.draft?.revision&&JSON.stringify(r.draft.points)!==JSON.stringify(r.published.points)||r.draft?.feedback!==r.published.feedback?'Erneut prüfen':'Freigegeben'):'Offen / Entwurf';
  function leave(){return !busy&&!materials?.isSaving()&&(!dirty||confirm('Nicht gespeicherte Bewertung verwerfen?'))}
- async function select(id){if(!leave())return;const c=courses.find(x=>x.id===id);if(!c)return;if(c.module!=='energie'){dirty=false;location.href='./?course='+encodeURIComponent(id);return}request++;course=c;rows=[];TW.cloud.setCourse(c.id);detail=null;dirty=false;setTab('projects');render();$('courseSelect').value=c.id;$('code').textContent='Kurscode: '+c.code.toUpperCase()+' · '+(c.is_open?'Offen':'Geschlossen');window.TWQR?.setCourse(c,'../schueler/index.html','code');$('close').textContent=c.is_open?'Kurs schließen':'Kurs öffnen';setTab('projects');await refresh()}
+ async function select(id){if(!leave())return;const c=courses.find(x=>x.id===id);if(!c)return;if(c.module!=='energie'){dirty=false;location.href='./?course='+encodeURIComponent(id);return}request++;course=c;rows=[];TW.cloud.setCourse(c.id);detail=null;dirty=false;setTab('projects');render();$('courseSelect').value=c.id;$('code').textContent='Kurscode: '+c.code+' · '+(c.is_open?'Offen':'Geschlossen');window.TWQR?.setCourse(c,'../schueler/index.html','code');$('close').textContent=c.is_open?'Kurs schließen':'Kurs öffnen';setTab('projects');await refresh()}
  async function load(preferred){courses=await api('teacher/courses');$('courseSelect').replaceChildren(...courses.map(c=>new Option(c.title+(c.module==='energie'?' · WP1':' · EF'),c.id)));const c=courses.find(c=>c.id===preferred)||courses.find(c=>c.module==='energie')||courses[0];if(!c){location.replace('./');return}await select(c.id)}
  function render(){const q=$('search').value.trim().toLowerCase();$('total').textContent=rows.length;$('finished').textContent=rows.filter(r=>done(r.state)===6).length;$('pending').textContent=rows.filter(r=>status(r)!=='Freigegeben').length;const body=$('rows');body.replaceChildren();for(const r of rows.filter(r=>(r.name+' '+r.state.title+' '+r.state.type).toLowerCase().includes(q))){const tr=el('tr'),b=el('button',r.name+' · '+r.id.slice(0,6),'grade-name');b.onclick=()=>open(r.id);const c=el('td');c.append(b);tr.append(c);const p=r.published,ai=TW.wpAIReview?.getSuggestion(course.id,r),ps=ai?ai.phases.map((_,i)=>TW.wpAIReview.phaseSummary(ai,i)):[];const suggested=ai?ps.reduce((a,x)=>a+x.points,0)+' / '+ps.reduce((a,x)=>a+x.maximum,0)+' belegbar':'Noch offen';for(const x of [r.state.title||r.state.type||'–',done(r.state)+'/6',r.photo_count,suggested,p?p.total+'/100':r.draft?sum(r.draft.points)+'/100 (Entwurf)':'–',p?p.note:'–',status(r)])tr.append(el('td',x));body.append(tr)}if(!body.children.length){const tr=el('tr'),td=el('td','Noch keine passenden Projekte.');td.colSpan=8;tr.append(td);body.append(tr)}}
  async function refresh(){if(!course)return;const id=++request,c=course.id;try{const out=await api('wp/list');if(id!==request||course.id!==c)return;rows=out;render();if(materials)materials.update(course,rows);if(detail){const r=find(detail.id);if(!r||r.revision!==detail.revision||(r.draft?.revision??0)!==rev)$('detailStatus').textContent='Daten geändert. Bitte zur Übersicht zurückkehren und Projekt erneut öffnen.'}msg('Live · '+new Date().toLocaleTimeString('de-DE'))}catch(e){msg(e.message)}}
@@ -137,14 +137,18 @@ function teacher(){
  async function action(fn){if(busy)return;try{await fn()}catch(e){msg(e.message)}}
  $('courseSelect').onchange=()=>{const id=$('courseSelect').value;if(!leave()){$('courseSelect').value=course.id;return}select(id)};
  $('create').onsubmit=e=>{e.preventDefault();if(!leave())return;action(async()=>{const c=await api('teacher/create',{title:$('courseName').value,module:$('module').value});$('courseName').value='';dirty=false;await load(c.id)})};
- $('copyCode').onclick=()=>action(async()=>{await navigator.clipboard.writeText(course.code.toUpperCase());msg('Kurscode kopiert.')});
- $('editCode').onclick=()=>{
-  if(!course||!leave())return;
-  const code=prompt('Neuer Kurscode (6–24 Zeichen, Buchstaben, Zahlen oder Bindestriche). Der bisherige Code gilt danach nicht mehr.',course.code.toUpperCase());
-  if(code===null||code.trim().toLowerCase()===course.code)return;
-  if(!/^[a-z0-9][a-z0-9-]{4,22}[a-z0-9]$/i.test(code.trim())){msg('Bitte 6–24 Buchstaben, Zahlen oder Bindestriche eingeben. Der Code muss mit einem Buchstaben oder einer Zahl beginnen und enden.');return}
-  const courseId=course.id;
-  action(async()=>{busy=true;try{await api('teacher/setCode',{code});}finally{busy=false}await load(courseId);msg('Kurscode geändert.')});
+ $('copyCode').onclick=()=>action(async()=>{await navigator.clipboard.writeText(course.code);msg('Kurscode kopiert.')});
+ $('editCode').onclick=async()=>{
+ if(!course||!leave())return;
+ const value=prompt('Eigenen Kurscode eingeben. Der bisherige Code gilt danach nicht mehr.',course.code);
+ if(value===null)return;
+ const code=value.trim(),status=$('courseCodeStatus'),button=$('editCode');
+ if(!code||code.length>100||/[\u0000-\u001f\u007f]/.test(code)){status.textContent='Bitte einen nicht leeren Code mit maximal 100 Zeichen eingeben.';return;}
+ const id=course.id;
+ button.disabled=true;status.textContent='Kurscode wird gespeichert …';
+ try{await api('teacher/setCode',{code});await load(id);status.textContent='Kurscode gespeichert. Die QR-Anmeldung ist aktualisiert.';}
+ catch(e){status.textContent='Kurscode konnte nicht geändert werden: '+e.message;}
+ finally{button.disabled=false;}
  };
  $('rotate').onclick=()=>{if(leave()&&confirm('Kurscode erneuern?'))action(async()=>{await api('teacher/rotate',{});dirty=false;await load(course.id)})};
  $('close').onclick=()=>{if(leave())action(async()=>{await api('teacher/close',{open:!course.is_open});dirty=false;await load(course.id)})};

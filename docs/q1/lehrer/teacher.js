@@ -36,7 +36,7 @@ async function loadCourses(chooseId){
  courses=await window.TW.api('logic/courses');const select=$('courseSelect');select.replaceChildren();
  if(!Array.isArray(courses)||!courses.length){window.TWQR?.clear();course=null;updateShareLinks();app.classList.remove('hidden');loginPanel.classList.add('hidden');say('overviewStatus','Es ist noch kein eigener Kurs angelegt.','');return}
  courses.forEach(c=>{const o=document.createElement('option');o.value=c.id;o.textContent=c.title+' · '+c.code;select.append(o)});
- course=courses.find(c=>c.id===chooseId)||courses[0];select.value=course.id;fillCourse();
+ course=courses.find(c=>c.id===(chooseId||new URLSearchParams(location.search).get("course")))||courses[0];select.value=course.id;fillCourse();
  loginPanel.classList.add('hidden');app.classList.remove('hidden');
 }
 function renderLessons(){

@@ -1,0 +1,43 @@
+/* Compact WP1 roster; performance colors match EF live view. */
+.energy-view.grading-view main.wrap{max-width:1800px;padding-inline:clamp(10px,1.8vw,25px)}
+.energy-view.grading-view .energy-hero{padding:7px 0}.energy-view.grading-view .energy-hero h1{font-size:23px}
+.energy-view.grading-view .station{padding:10px 12px;margin:6px 0}
+.energy-view.grading-view .station h2{font-size:17px;margin:0 0 5px}
+.energy-view.grading-view .stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:6px 0}
+.energy-view.grading-view .stat{padding:6px 10px}.energy-view.grading-view .stat b{font-size:20px}
+.energy-view.grading-view .wp-filter{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:5px 0}
+.energy-view.grading-view .wp-filter #search{width:230px;max-width:100%;margin:0;padding:6px 8px}
+.wp-filter select{padding:6px 8px;max-width:100%}.wp-roster-key{font-size:12px;line-height:1.5;color:#526962;margin:4px 0}
+.wp-key{display:inline-block;font-weight:650;padding:2px 6px;border-radius:4px;margin-right:3px}
+.wp-roster-table{border-collapse:collapse;width:max-content;max-width:none;table-layout:auto;font-size:13px;line-height:1.2}
+.wp-roster-table th,.wp-roster-table td{padding:4px 6px!important;vertical-align:middle;border-bottom:1px solid #e2eae4;white-space:normal!important}
+.wp-roster-table th{font-size:12px;text-align:left;white-space:nowrap!important;color:#456355}
+.wp-roster-table tbody tr:nth-child(even){background:#f8faf8}
+.wp-roster-table .wp-name{max-width:160px;min-width:105px;overflow-wrap:anywhere}
+.wp-roster-table .wp-project{max-width:145px;min-width:90px;overflow-wrap:anywhere}
+.wp-roster-table small{display:block;font-size:10px;line-height:1.15;color:inherit;font-weight:500}
+.wp-roster-table .wp-phase{width:64px;min-height:37px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;padding:3px 2px;margin:0;border:1px solid;border-radius:5px;font-size:12px;line-height:1.1;box-sizing:border-box;font-weight:750}
+.wp-phase.unfinished{border-style:dashed!important}
+.wp-phase:hover,.wp-phase:focus-visible{outline:2px solid #17634a;outline-offset:1px}
+.wp-suggestion{padding:5px 7px;border-radius:6px;border:1px solid;min-width:105px;white-space:nowrap}
+.wp-suggestion strong{font-size:15px;display:block;margin-bottom:2px}
+.wp-roster-table .quality-good,.wp-key.quality-good{background:#d9eedc;color:#205d38;border-color:#94bf9d}
+.wp-roster-table .quality-medium,.wp-key.quality-medium{background:#fff1b9;color:#6b5100;border-color:#d6b952}
+.wp-roster-table .quality-weak,.wp-key.quality-weak{background:#ffdfb6;color:#8a420b;border-color:#df9b50}
+.wp-roster-table .quality-poor,.wp-key.quality-poor{background:#f9d4d0;color:#912f26;border-color:#d77e75}
+.wp-roster-table .quality-unrated,.wp-key.quality-unrated{background:#f1f4f1;color:#65796a;border-color:#d6e0d9}
+.wp-roster-table .wp-final{white-space:nowrap!important;min-width:65px;font-weight:650}
+.wp-roster-table .wp-progress{white-space:nowrap!important;font-weight:650}
+.wp-roster-table .wp-progress-track{width:52px;height:5px;border-radius:8px;overflow:hidden;background:#e1e9e3;margin:3px 0}
+.wp-roster-table .wp-progress-track span{display:block;height:100%;background:#27805b}
+.wp-roster-table .wp-phase-title{text-align:center}
+.wp-roster-table .wp-status{min-width:90px}
+.wp-roster-table button.grade-name{font-weight:750;text-align:left;white-space:normal}
+.wp-roster-table .grade-pill{font-size:11px;padding:3px 5px}
+#overview .tablewrap{overflow-x:auto}
+#overview .wp-legend{font-size:12px;color:#526962;margin:5px 0}
+#overview .wp-legend summary{cursor:pointer;font-weight:700}
+#overview .wp-legend p{margin:4px 0}
+.wp-graded-phase{outline:2px solid #17634a;outline-offset:2px}
+@media(max-width:720px){.energy-view.grading-view .stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(pointer:coarse){.wp-roster-table .wp-phase{min-height:41px}}

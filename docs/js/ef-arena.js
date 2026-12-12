@@ -47,7 +47,7 @@ async function openStudent(ctx){
   const stats=E('div');stats.append(E('strong',avatars[avatar]),E('p',(info.xp||0)+' XP · '+(info.rounds||0)+' Runden · '+(info.xp>=600?'🏆 Meister':info.xp>=240?'🥈 Techniker':'🔩 Rookie')));head.append(bot,stats,sel);area.append(head);
   const label=E('label','Trainingsmission '),ms=E('select');titles.forEach((x,i)=>ms.append(new Option((i+1)+' · '+x,String(i+1))));ms.value=String(mission);ms.onchange=()=>{mission=Number(ms.value);lobby()};label.append(ms);area.append(label,E('p','Trainiere freiwillig. Deine Spiele verändern weder Fachnote noch Baufreigabe.'));
   const suggestions=ctx.state&&TW.lfOverview?TW.lfOverview.metrics({id:ctx.id,state:ctx.state},levels).parts.filter(p=>p.p!==null&&p.p<15).sort((a,b)=>a.p-b.p).map(p=>p.id):[];
-  const targets=[...new Set([...(ctx.repeat||[]),...suggestions])];if(targets.length){const rec=E('section',undefined,'ea-alert');rec.append(E('strong','Dein empfohlenes Training'));for(const id of targets){rec.append(button('M'+id+' · '+titles[id-1],()=>{mission=id;lobby()}))}area.append(rec)}
+  const targets=[...new Set([...(ctx.repeat||[]),...suggestions])];if(targets.length){const rec=E('section',undefined,'ea-alert');rec.append(E('strong','Dein empfohlenes Training'));for(const id of targets){const mode=modes.find(x=>x[0]===['quiz','sprint','led','sensor','sensor','fault','race','fault'][id-1]);rec.append(button('M'+id+' · '+mode[2],async()=>{if(running)return;mission=id;running=true;try{await refresh();if(!info.enabled){lobby();return}await play(mode)}catch(e){running=false;area.append(E('p',e.message))}}))}area.append(rec)}
   const parts=E('section',undefined,'ea-alert');parts.append(E('strong','Roboter-Werkstatt'));for(const [xp,t] of [[60,'⚙️ Präzisionsräder'],[180,'🔋 Power-Akku'],[360,'🛡️ Schutzpanzer'],[600,'👑 Meisterkrone']])parts.append(E('p',(info.xp>=xp?'✓ Freigeschaltet: ':'🔒 ')+t+' · '+xp+' XP'));area.append(parts);
   if(info.xp>=60)bot.append(E('span','⚙','ea-part'));if(info.xp>=180)bot.append(E('span','🔋','ea-part'));if(info.xp>=360)bot.append(E('span','🛡','ea-part'));if(info.xp>=600)bot.append(E('span','👑','ea-part'));
   if(info.boss)area.append(E('div','Kurs-Boss aktiviert: '+bossNames[info.boss-1],'ea-alert'));
@@ -77,7 +77,7 @@ async function openStudent(ctx){
   await load(join?'join':'status');
  }
  async function play(mode){
-  const kind=mode[0],diff=info.difficulty||1,m=(kind==='quiz'||kind==='fault'||kind==='boss')?mission:mode[3],boss=info.boss||1+rand(4);
+  const kind=mode[0],diff=info.difficulty||1,m=(kind==='quiz'||kind==='fault'||kind==='boss'||kind==='sensor'&&[4,5].includes(mission))?mission:mode[3],boss=info.boss||1+rand(4);
   let score=0,round=0,locked=false,timer=null,ended=false,com=0;
   const id=crypto.randomUUID();area.replaceChildren();
   const hud=E('div',undefined,'ea-hud'),status=E('strong'),bar=E('progress'),clock=E('strong'),board=E('section',undefined,'ea-board'),feedback=E('p',undefined,'ea-feedback');feedback.setAttribute('role','status');bar.max=6;bar.value=0;hud.append(status,bar,clock);area.append(E('h3',kind==='boss'?bossNames[boss-1]:mode[2]),hud,board,feedback,button('Runde abbrechen',()=>{if(confirm('Training abbrechen? Diese Runde wird nicht gespeichert.')){ended=true;clearInterval(timer);lobby()}},'ea-secondary'));

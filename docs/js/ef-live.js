@@ -8,8 +8,8 @@ async function open({kind,mission=1,boss=1,course=null}){
  let game=null,timer=null,busy=false,closed=false,signature='',pending=false;const request=(action,payload)=>TW.api('arena/live',{action,course,payload});
  d.addEventListener('close',()=>{closed=true;clearTimeout(timer);d.remove()},{once:true});
  function schedule(){clearTimeout(timer);if(!closed&&!game?.done&&game?.id)timer=setTimeout(()=>poll(),1500)}
- async function poll(){if(closed||busy)return;busy=true;try{game=await request('status',{id:game.id});status.textContent='';render()}catch(e){status.textContent=e.message}finally{busy=false;schedule()}}
- async function answer(i){if(busy||pending||closed)return;pending=true;busy=true;const round=game.round;area.querySelectorAll('button[data-answer]').forEach(x=>x.disabled=true);try{game=await request('answer',{id:game.id,round,answer:i});render()}catch(e){status.textContent=e.message;signature='';}finally{busy=pending=false;schedule()}}
+ async function poll(){if(closed||busy||pending)return;busy=true;try{game=await request('status',{id:game.id});status.textContent='';render()}catch(e){status.textContent=e.message}finally{busy=false;schedule()}}
+ async function answer(i){if(pending||closed||!game)return;pending=true;const round=game.round;clearTimeout(timer);for(let n=0;busy&&n<250&&!closed;n++)await new Promise(r=>setTimeout(r,40));if(closed||busy||round!==game.round){pending=false;schedule();return}busy=true;area.querySelectorAll('button[data-answer]').forEach(x=>x.disabled=true);try{game=await request('answer',{id:game.id,round,answer:i});render()}catch(e){status.textContent=e.message;signature='';}finally{busy=pending=false;schedule()}}
  function render(){
  if(closed)return;
  const g=game;if(!g?.id){area.replaceChildren(E('p','Noch kein aktiver Kurs-Boss. Bitte warte auf den Start durch die Lehrkraft.'),B('Erneut suchen',start));return}

@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#153b32">
   <title>Mission Linienfolger · TechnikWerkstatt EF</title>
   <link rel="stylesheet" href="../css/app.css">
-  <link rel="stylesheet" href="../css/linienfolger.css?v=20261212-interaktiv">
+  <link rel="stylesheet" href="../css/linienfolger.css?v=20261212-foldmap">
 <link rel="stylesheet" href="../css/compact-header.css?v=20261212-1"><link rel="stylesheet" href="../css/ef-arena.css?v=8.0-3"></head>
 <body class="lf-page">
   <header class="lf-top tw-compact">
@@ -61,11 +61,12 @@
       </section>
 
       <section id="competencyStatus" class="lf-status-card" aria-live="polite" hidden></section>
-      <div class="lf-main-grid">
-        <aside class="lf-map" aria-label="Missionsübersicht">
+      <div class="lf-mission-toolbar"><button type="button" class="secondary" id="toggleMissionMap" aria-expanded="true" aria-controls="missionMap">◀ Missionskarte einklappen</button><span id="currentMissionCompact" class="lf-current-mission"></span><button id="efArenaOpen" type="button" class="ea-launch">⚡ Battle Arena</button></div>
+      <div class="lf-main-grid" id="missionGrid">
+        <aside class="lf-map" id="missionMap" aria-label="Missionsübersicht">
           <h2>Deine Missionskarte</h2>
           <p class="lf-map-intro">Bestehe die kurzen Checks und schalte die nächste Mission frei.</p>
-          <nav id="levelMap" class="lf-map-list" aria-label="Lernpfad-Level"></nav><button id="efArenaOpen" type="button" class="ea-launch">⚡ Battle Arena · Training</button>
+          <nav id="levelMap" class="lf-map-list" aria-label="Lernpfad-Level"></nav>
         </aside>
 
         <section class="lf-lesson" id="lessonPanel" aria-live="polite">
@@ -108,6 +109,6 @@
   <script src="../js/lf-visuals.js?v=20261212" defer></script>
   <script src="../js/lf-reason.js?v=8.0-evidence" defer></script>
   <script src="../js/lf-experiments.js?v=20261212-3" defer></script>
-  <script src="../js/ef-live.js?v=8.0-2" defer></script><script src="../js/ef-arena.js?v=8.0-2" defer></script><script src="../js/lf-overview.js?v=8.0" defer></script><script src="../js/ef-competency.js?v=8.0-2" defer></script><script src="../js/linefollower-student.js?v=8.0-evidence" defer></script>
+  <script src="../js/ef-live.js?v=8.0-2" defer></script><script src="../js/ef-arena.js?v=8.0-2" defer></script><script src="../js/lf-overview.js?v=8.0" defer></script><script src="../js/ef-competency.js?v=8.0-2" defer></script><script src="../js/linefollower-student.js?v=8.0-foldmap" defer></script>
 </body>
 </html>

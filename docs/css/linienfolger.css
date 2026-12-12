@@ -173,3 +173,44 @@
 /* Guided hands-on lessons */
 .lf-work-guide{background:#f1f7ed;border:1px solid #c8d9c2;border-left:4px solid #55845a;border-radius:10px;padding:12px 15px;margin:12px 0;color:#254631;font-size:.95rem;line-height:1.55}.lf-work-guide ol,.lf-work-guide ul{margin:6px 0 0;padding-left:1.3rem}.lf-work-guide li{padding:3px 0}.lf-reason-starter{background:#fff;border-radius:7px;padding:9px;font-weight:600}.lf-live-control{min-width:0}.lf-live-control>strong{display:block;font-size:.91rem}.lf-live-diagram{min-height:110px}.lf-interactive{border:2px solid #91b79a}.lf-interactive .lf-level-label{margin-bottom:5px}.lf-interactive .lf-lab-buttons button{flex:0 1 auto}.lf-interactive .lf-calc-result{font-size:.94rem;line-height:1.5}.lf-interactive .lf-diagram svg{max-height:340px}
 @media(max-width:620px){.lf-work-guide{padding:9px 10px}.lf-interactive .lf-lab-buttons button{flex:1 1 auto}}
+
+/* Collapse the entire sidebar, not just its contents. Keep quick navigation visible. */
+.lf-page .lf-wrap{max-width:1480px;padding:8px clamp(8px,1.4vw,20px)}
+.lf-page .lf-mission-toolbar{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:7px 0 0;padding:0}
+.lf-page .lf-mission-toolbar button{min-height:34px;padding:5px 9px;margin:0;font-size:13px;border-radius:7px;line-height:1.15;white-space:nowrap}
+.lf-page .lf-mission-toolbar .ea-launch{width:auto;margin:0 0 0 auto}
+.lf-current-mission{font-size:13px;font-weight:750;color:var(--lf-moss);flex:1;min-width:0;overflow-wrap:anywhere}
+.lf-page .lf-main-grid{gap:10px;margin-top:6px;grid-template-columns:minmax(210px,250px) minmax(0,1fr)}
+.lf-page .lf-main-grid.map-collapsed{grid-template-columns:minmax(0,1fr)}
+.lf-page #missionMap[hidden]{display:none!important}
+.lf-page .lf-map{padding:10px;border-radius:10px;top:52px}
+.lf-page .lf-map h2{font-size:15px;margin-bottom:3px}
+.lf-page .lf-map-intro{font-size:12px;margin-bottom:7px}
+.lf-page .lf-map-list{gap:4px}
+.lf-page .lf-level-button{min-height:44px;padding:5px 6px;grid-template-columns:29px minmax(0,1fr) 18px;gap:5px;border-radius:8px}
+.lf-page .lf-level-number{width:26px;height:26px;border-radius:6px}
+.lf-page .lf-level-name{font-size:12px}
+.lf-page .lf-level-tag{font-size:10px;margin-top:1px}
+.lf-page .lf-lesson{min-width:0;padding:clamp(10px,1.5vw,20px);border-radius:11px}
+.lf-page .lf-lesson-header{gap:8px;padding-bottom:7px;margin-bottom:8px}
+.lf-page .lf-lesson h2{margin:2px 0;font-size:clamp(21px,2.1vw,28px)}
+.lf-page .lf-lesson-tag{font-size:12px}
+.lf-page .lf-badge{padding:4px 8px;font-size:11px}
+.lf-page .lf-hero{padding:5px 0}
+.lf-page .lf-hero-inner{max-width:1480px;padding-inline:clamp(8px,1.4vw,20px);display:flex;align-items:center;justify-content:space-between;gap:10px}
+.lf-page .lf-hero h1{font-size:clamp(19px,2vw,25px);margin:2px 0;line-height:1.05}
+.lf-page .lf-hero .lf-kicker{font-size:10px;line-height:1.1;letter-spacing:.06em}
+.lf-page .lf-hero p{font-size:12px;line-height:1.25;margin:1px 0;max-width:none}
+.lf-page .lf-hero-art{width:100px;height:48px;flex:0 0 100px;margin:0}
+.lf-page .lf-status-card{padding:6px 9px;gap:8px;border-radius:8px;margin-top:0}
+.lf-page .lf-progress-title{font-size:13px;line-height:1.2}
+.lf-page .lf-progress-copy,.lf-page #syncStatus{font-size:11px;line-height:1.2}
+.lf-page .lf-progress-track{height:7px;min-width:80px}
+body.lf-page header.tw-compact>.wrap{min-height:32px!important;padding-top:2px!important;padding-bottom:2px!important;gap:4px 7px!important;max-width:1480px}
+body.lf-page header.tw-compact .logo{width:24px!important;height:24px!important;min-width:24px!important}
+body.lf-page header.tw-compact button,body.lf-page header.tw-compact a.secondary,body.lf-page header.tw-compact a.tw-teacher-link{min-height:28px!important;padding:3px 7px!important;font-size:12px!important}
+body.lf-page header.tw-compact .lf-top-actions.lf-hidden{display:none!important}
+@media(min-width:621px){body.lf-page header.tw-compact>.wrap{flex-wrap:nowrap}body.lf-page header.tw-compact .lf-top-actions{flex-basis:auto;order:0}}
+@media(max-width:850px){.lf-page .lf-main-grid{grid-template-columns:minmax(0,1fr)}.lf-page .lf-map{position:static}.lf-page .lf-map-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.lf-page .lf-hero-art{display:none}.lf-page .lf-status-card{flex-direction:row;flex-wrap:wrap;gap:4px}.lf-page .lf-progress-track{flex:1;width:auto}.lf-page #syncStatus{flex-basis:100%}.lf-page .lf-current-mission{order:3;flex-basis:100%}.lf-page .lf-lesson-header{flex-direction:row;flex-wrap:wrap}.lf-page .lf-map-list{grid-template-columns:1fr}}
+@media(pointer:coarse){body.lf-page header.tw-compact>.wrap{min-height:40px!important}body.lf-page header.tw-compact button,body.lf-page header.tw-compact a.secondary,body.lf-page header.tw-compact a.tw-teacher-link,.lf-page .lf-mission-toolbar button{min-height:38px!important}}

@@ -147,7 +147,23 @@
     document.querySelector('.lf-progress-track').setAttribute('aria-valuenow', String(percent));
   }
 
+  const mapPrefKey='tw:ef:mission-map-collapsed';
+  function setMapCollapsed(collapsed,remember=true){
+    $('missionMap').hidden=collapsed;
+    $('missionGrid').classList.toggle('map-collapsed',collapsed);
+    const toggle=$('toggleMissionMap');
+    toggle.setAttribute('aria-expanded',String(!collapsed));
+    toggle.textContent=collapsed?'▶ Missionskarte öffnen':'◀ Missionskarte einklappen';
+    if(remember)try{localStorage.setItem(mapPrefKey,collapsed?'1':'0')}catch{}
+  }
+  function initMapPreference(){
+    let pref=null;try{pref=localStorage.getItem(mapPrefKey)}catch{}
+    setMapCollapsed(pref===null?window.matchMedia('(max-width:1050px)').matches:pref==='1',false);
+    $('toggleMissionMap').onclick=()=>setMapCollapsed(!$('missionMap').hidden);
+  }
   function renderMap() {
+    const current=levels.find(l=>l.id===activeLevel);
+    $('currentMissionCompact').textContent=current?'Mission '+current.id+' · '+current.title:'';
     const root = $('levelMap');
     root.replaceChildren();
     for (const level of levels) {
@@ -630,5 +646,6 @@
     TW.cloud.forgetLocal();
     location.href = 'index.html';
   };
+  initMapPreference();
   init();
 })();

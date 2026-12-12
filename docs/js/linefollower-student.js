@@ -550,7 +550,7 @@
     unlocked.classList.toggle('lf-hidden', !released);
     const host=$('competencyStatus');host.replaceChildren();
     if(competency){const p=document.createElement('p');p.textContent=competency.passed?'✓ Antestat bestanden.':'Antestat noch nicht bestanden. Wiederhole die Missionen: '+competency.repeat_missions.join(', ')+'.';host.append(p);if(competency.feedback){const q=document.createElement('p');q.textContent=competency.feedback;host.append(q)}
-    if(!competency.passed)for(const id of competency.repeat_missions){const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent='Mission '+id+' trainieren';b.onclick=async()=>{await saveNow();TW.efArena.openStudent({id:studentSeed,active:id,levels,state,repeat:[id]})};host.append(b)}
+    if(!competency.passed)for(const id of competency.repeat_missions){const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent='Mission '+id+' wiederholen';b.onclick=()=>TW.efCompetency.practice(id,levels);host.append(b)}
     }else if(state?.readyForReview){host.textContent='Nächster Schritt: persönliches Antestat bei deiner Lehrkraft.';}
 
   }

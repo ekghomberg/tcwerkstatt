@@ -72,6 +72,7 @@ case 'arena/duel':if(role!=='student')throw error('Nur Schüler.',403);return rp
 case 'competency/list':return rpc('tw_ef_competency',{p_action:'list',p_course:data?.course||course});
 case 'competency/status':return rpc('tw_ef_competency',{p_action:'status',p_course:role==='teacher'?data?.course||course:null,p_student:data?.id||null});
 case 'competency/record':case 'competency/review':if(role!=='teacher')throw error('Nur Lehrkräfte.',403);return rpc('tw_ef_competency',{p_action:path.split('/')[1],p_course:data.course||course,p_student:data.id,p_data:data.payload});
+case 'arena/live':return rpc('tw_ef_live',{p_action:data.action,p_course:role==='teacher'?data.course||course:null,p_data:data.payload||{}});
 case 'arena/status':return rpc('tw_ef_arena',{p_action:'status',p_course:role==='teacher'?data?.course||course:null,p_data:{}});
 case 'arena/settings':if(role!=='teacher')throw error('Nur Lehrkräfte.',403);return rpc('tw_ef_arena',{p_action:'settings',p_course:data.course||course,p_data:{enabled:data.enabled,difficulty:data.difficulty,boss:data.boss}});
 case 'arena/submit':if(role!=='student')throw error('Nur Schüler.',403);return rpc('tw_ef_arena',{p_action:'submit',p_course:null,p_data:data});

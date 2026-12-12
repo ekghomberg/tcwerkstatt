@@ -135,3 +135,113 @@ table{border-collapse:collapse;max-width:100%;margin:7px auto}td,th{padding:4px 
 @media(pointer:coarse){.q1-teacher #teacherApp>.q1-stage-nav button{min-height:40px}.q1-teacher .progress-detail-button{min-width:36px;min-height:30px}}
 @media(max-width:650px){.q1-teacher #overviewStatus{order:6;max-width:none}.q1-teacher #levelProgress>.tablewrap{max-height:calc(100dvh - 220px)}.q1-teacher .performance-toolbar h2{flex-basis:50%}}
 @media print{.q1-teacher #levelProgress>.tablewrap{max-height:none;overflow:visible}.q1-teacher .progress-detail-button,.q1-teacher .performance-toolbar button,.q1-teacher .performance-help{display:none}}
+
+
+/* Q1 iPad workbench – compact toolbar, no oversized intro cards. */
+@media screen {
+body.home-page,body.q1-level-page,body.q1-assessment,body.q1-teacher{font-size:15px;line-height:1.28}
+body.q1-level-page main,body.q1-assessment main.wrap,body.q1-teacher main.wrap,body.home-page main.wrap{width:100%;max-width:1600px;padding:5px 10px 10px}
+body.q1-level-page .q1-ipad-toolbar{width:100%;max-width:none;display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:4px 10px;margin:0;background:#e2eee1;border-bottom:1px solid #c8d8ca;position:relative;z-index:5}
+.q1-ipad-toolbar .q1-title{flex:1 1 190px;min-width:0;font-size:clamp(1rem,2vw,1.3rem)!important;line-height:1.15!important;margin:0!important;letter-spacing:-.02em}
+.q1-ipad-toolbar .q1-back,.q1-ipad-toolbar .qfb-open,.q1-ipad-toolbar .tw-teacher-link,.q1-ipad-toolbar button{min-height:40px!important;margin:0!important;padding:5px 9px!important;border-radius:7px!important;font:700 .8rem/1.2 system-ui!important;white-space:nowrap;box-shadow:none!important}
+.q1-ipad-toolbar .tw-teacher-link{margin-left:0!important}
+.q1-ipad-toolbar .q1-extra-tools{position:relative;margin:0;flex:0 0 auto}
+.q1-ipad-toolbar .q1-extra-tools summary{min-height:40px;padding:9px 5px}
+.q1-ipad-toolbar .q1-extra-tools[open]>div{position:absolute;right:0;top:100%;background:#fff;border:1px solid #c8d8ca;padding:6px;min-width:200px;z-index:6;border-radius:8px}
+.q1-ipad-toolbar .q1-extra-tools button{display:block;width:100%;margin:3px 0!important}
+body.q1-level-page .gate-head,body.q1-budget .kv-header,body.q1-lockdown header.q1-old-head{padding:4px 8px!important;margin:0!important;border-radius:6px;box-shadow:none!important}
+body.q1-level-page .gate-head small,body.q1-budget .kv-header small{display:none}
+body.q1-level-page .gate-head p,body.q1-budget .kv-header p{margin:0!important;font-size:.82rem!important;line-height:1.25}
+body.q1-lockdown header.q1-old-head{display:none!important}
+body.q1-level-page .logic-nav{display:none}
+body.q1-level-page main>section,body.q1-level-page main>div>section,body.q1-level-page #lesson>section,body.q1-assessment .panel,body.q1-teacher #teacherApp>.panel{padding:7px 9px;margin:4px 0;border-radius:8px;box-shadow:none}
+body.q1-level-page h2,body.q1-assessment h2,body.q1-teacher h2{font-size:1.07rem;line-height:1.18;margin:0 0 4px}
+body.q1-level-page h3,body.q1-assessment h3{font-size:.96rem;margin:3px 0}
+body.q1-level-page p,body.q1-assessment p{margin:3px 0}
+body.q1-level-page .q1-reference,body.q1-assessment .q1-reference{margin:3px 0;padding:0 7px;border-radius:7px}
+body.q1-level-page summary,body.q1-assessment summary{min-height:36px;padding:6px 3px;line-height:1.2}
+body.q1-level-page .q1-stage-nav,body.q1-teacher .q1-stage-nav{gap:4px;padding:3px;margin:3px 0}
+body.q1-level-page .q1-stage-nav button,body.q1-teacher .q1-stage-nav button{min-height:40px;margin:0;padding:5px 7px}
+body.q1-level-page .q1-stage-controls{margin:4px 0}
+body.q1-level-page .example-box{padding:5px 8px;margin:4px 0;gap:3px 8px}
+body.q1-level-page .example-box p{font-size:.85rem;line-height:1.25}
+body.q1-level-page .task-steps{padding:3px 7px;margin:3px 0}
+body.q1-level-page .task-steps summary{font-size:.85rem}
+body.q1-level-page textarea{min-height:58px;padding:6px;margin:3px 0}
+body.q1-level-page .q1-three-work{gap:5px;margin:3px 0}
+body.q1-level-page .q1-three-work .q1-work-panel{padding:6px;min-width:0}
+body.q1-level-page .q1-three-work h2{font-size:.99rem;margin:0 0 3px}
+body.q1-level-page .q1-three-work #truth td,body.q1-level-page .q1-three-work #truth th{height:23px;padding:0 2px}
+body.q1-level-page .q1-three-work #truth button.truth-value{height:25px;min-height:25px;width:42px}
+body.q1-level-page .q1-three-work #kv{font-size:.78rem}
+body.q1-level-page .q1-three-work #kv td{padding:1px!important}
+body.q1-level-page .q1-three-work #kv button{width:43px;min-width:40px;height:40px;min-height:40px}
+body.q1-level-page .q1-three-work #packages p,body.q1-level-page .q1-three-work #formula{font-size:.83rem}
+body.q1-level-page .q1-three-work #preview{max-height:120px}
+body.q1-level-page .q1-three-work .kv-term{margin:2px 0;padding:3px}
+body.q1-level-page .q1-three-work .kv-term label{font-size:.78rem}
+body.q1-level-page .q1-three-work .kv-term select{min-height:38px;margin:1px;padding:3px}
+body.q1-level-page .q1-brief{margin:3px 0;padding:4px 7px;font-size:.81rem;line-height:1.25}
+body.q1-level-page #q1DraftStatus{display:inline-block!important;font-size:10px!important;margin:0 0 2px!important;float:none;text-align:left!important}
+body.q1-gates .gate-work{gap:6px}
+body.q1-gates .gate-work>section{margin:3px 0}
+body.q1-gates .gate-work #gate-lab-svg{display:block;width:min(100%,360px);max-height:115px;margin:4px auto}
+body.q1-gates .gate-work #out{font-size:1.1rem;text-align:center;margin:2px 0}
+body.q1-gates .gate-work #desc{text-align:center;font-size:.87rem}
+body.q1-gates .gate-work #quiz table{width:100%;max-width:350px;margin:3px auto}
+body.q1-gates .gate-work #quiz td,body.q1-gates .gate-work #quiz th{padding:1px 5px}
+body.q1-gates .gate-work #quiz select{min-height:40px;margin:1px 0}
+body.q1-gates .gate-work #practiceStatus{font-size:.82rem;line-height:1.25;margin:3px 0;padding:4px 6px}
+body.q1-gates .gate-work #check{margin:3px 0}
+body.q1-circuits .q1-exercise-grid{gap:8px;grid-template-columns:minmax(210px,.8fr) minmax(0,1.2fr)}
+body.q1-circuits #table td,body.q1-circuits #table th{padding:0 4px}
+body.q1-circuits #table table{margin:2px auto}
+body.q1-circuits #table select{min-height:34px;padding:2px 5px;margin:1px 0}
+body.q1-circuits #symbolTools{display:flex;gap:3px;flex-wrap:wrap}
+body.q1-circuits #symbolTools button{min-height:40px;padding:4px 7px;margin:0;font-size:.82rem}
+body.q1-circuits #diagram{max-height:140px}
+body.q1-circuits #scenarioExample .example-box{display:block}
+body.q1-circuits .q1-task-heading{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+body.q1-circuits .q1-task-heading h2{margin:0}
+body.q1-circuits .q1-task-heading select{flex:1;min-width:150px;margin:0}
+body.q1-memory .memory-grid{gap:6px}
+body.q1-memory .memory-grid svg{max-height:110px}
+body.q1-memory .memory-grid #log{max-height:110px}
+body.q1-memory .memory-grid .example-box{margin:3px 0}
+body.home-page .bar,body.q1-assessment .bar,body.q1-teacher .bar{position:relative!important;min-height:42px!important;gap:4px 8px}
+body .bar .qfb-open{min-height:36px!important;padding:4px 8px!important;margin:0!important;font-size:.78rem!important;line-height:1.2!important;border-radius:7px!important;box-shadow:none!important;white-space:nowrap}
+body.home-page.student-active main.wrap{max-width:none;padding:5px 9px}
+body.home-page.student-active #dashboard{gap:5px}
+body.home-page.student-active #dashboard>.panel,body.home-page .dashboard-extra>.panel{padding:6px 8px!important;border-radius:8px}
+body.home-page #dashboard #levelCards{gap:5px;grid-template-columns:repeat(4,minmax(0,1fr))}
+body.home-page #dashboard #levelCards:has(>:nth-child(5)){grid-template-columns:repeat(5,minmax(0,1fr))}
+body.home-page #dashboard #levelCards .card{padding:6px!important;min-height:0;margin:0}
+body.home-page #dashboard #levelCards .q1-level-art{height:clamp(54px,9vw,100px);width:100%;margin:3px 0;object-fit:contain}
+body.home-page #dashboard #levelCards h3{font-size:.9rem}
+body.home-page #dashboard #challengeBox{padding:4px 7px!important;margin:2px 0;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+body.home-page #dashboard #challengeBox p{flex:1 1 220px;margin:0}
+body.home-page #dashboard #challengeBox a{margin:0;min-height:36px;font-size:.8rem}
+body.home-page .dashboard-extra summary{min-height:34px;padding:4px 0}
+body.q1-assessment .hero{margin:3px 0!important;padding:5px 8px!important;display:flex;align-items:baseline;gap:5px 10px;flex-wrap:wrap}
+body.q1-assessment .hero .eyebrow{font-size:.71rem}
+body.q1-assessment .hero h1{font-size:1.2rem;margin:0}
+body.q1-assessment .hero p{margin:0}
+body.q1-assessment .task{padding:6px 8px!important;margin:2px 0!important;box-shadow:none}
+body.q1-assessment .task .choice,body.q1-assessment .task .package{min-height:40px;padding:4px 6px;margin:3px 0;gap:6px;font-size:.88rem}
+body.q1-assessment .q1-assessment-all{gap:5px}
+body.q1-assessment .assessment-rubric{margin:3px 0;padding:3px 7px}
+body.q1-assessment .assessment-rubric summary{min-height:35px}
+body.q1-assessment #answerForm>section{padding:5px 7px;margin:3px 0}
+body.q1-teacher #teacherApp .field{margin:2px 0}
+body.q1-teacher #teacherApp #shareLinks{padding:7px!important;margin:4px 0!important}
+body.q1-teacher #teacherApp .row{gap:7px}
+body.q1-teacher #teacherApp .sectionhead{gap:5px}
+body.q1-teacher #levelProgress>.tablewrap{max-height:calc(100dvh - 136px)}
+body.q1-teacher #levelProgress .progress-dense td{padding:2px 4px!important}
+body.q1-teacher #levelProgress .ef-level{padding:3px}
+body.q1-teacher #levelProgress .ef-stations{gap:2px;margin-top:2px}
+body.q1-teacher #levelProgress .ef-legend{margin:2px 0}
+@media(min-width:740px){body.q1-level-page .q1-three-work{grid-template-columns:minmax(145px,.8fr) minmax(230px,1.12fr) minmax(200px,1fr)}body.q1-level-page .q1-three-work>.q1-work-panel:last-child{grid-column:auto}body.q1-assessment .q1-assessment-all:not(.q1-kv-assessment):not(:has(.grid16)){grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:739px){body.home-page #dashboard #levelCards,body.home-page #dashboard #levelCards:has(>:nth-child(5)){grid-template-columns:repeat(2,minmax(0,1fr))}body.q1-level-page .q1-three-work{grid-template-columns:1fr}body.q1-circuits .q1-exercise-grid{grid-template-columns:1fr}.q1-ipad-toolbar .q1-title{flex-basis:100%;order:-1}.q1-ipad-toolbar .q1-back,.q1-ipad-toolbar .qfb-open,.q1-ipad-toolbar .tw-teacher-link{min-height:44px!important}}
+@media(max-width:390px){body.home-page #dashboard #levelCards{grid-template-columns:1fr}}
+}

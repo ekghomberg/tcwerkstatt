@@ -50,6 +50,7 @@
   }
 
   async function selectCourse(item) {
+    TW.lfOverview.closeMission();
     course = item;
     TW.cloud.setCourse(item.id);
     coursePicker();
@@ -73,7 +74,7 @@
       const row = document.createElement('tr');
       const data=TW.lfOverview.cells(item,levels);
       row.append(...data.cells);
-      data.cells[2].querySelectorAll('.tw-lf-segment').forEach((seg,i)=>{const p=data.m.parts[i],small=document.createElement('small');small.textContent=p.started?p.q+'/'+p.ap:'–';seg.append(small);});
+
       const review = item.state.readyForReview === true;
       const reviewCell = cell(row, '');
       const reviewPill = document.createElement('span');
@@ -92,6 +93,7 @@
       button.textContent = selected === item.id ? 'Ausgewählt' : 'Antworten prüfen';
       button.onclick = () => showDetail(item.id);
       actionCell.append(button);
+      const del=document.createElement('button');del.type='button';del.className='danger tw-delete-row';del.textContent='Löschen';del.setAttribute('aria-label',item.name+' löschen');del.onclick=async()=>{if(busy||!course||!confirm('„'+item.name+'“ ('+item.id.slice(0,6)+') endgültig aus diesem Kurs löschen? Lernstände und zugehörige Bewertungen können verloren gehen.'))return;const cid=course.id;busy=true;del.disabled=true;try{await TW.api('teacher/delete',{id:item.id});if(course?.id!==cid)return;if(selected===item.id){selected=null;$('studentDetail').hidden=true;}paintRows(rows.filter(r=>r.id!==item.id));$('teacherStatus').textContent='Schülerdatensatz gelöscht.';}catch(e){$('teacherStatus').textContent='Löschen fehlgeschlagen: '+e.message;}finally{busy=false;del.disabled=false;}};actionCell.append(del);
       root.append(row);
     }
   }
@@ -234,6 +236,8 @@
     } catch {
       TW.cloud.forgetLocal();
     }
+    TW.lfOverview.closeMission();
+    course=null;rows=[];$('students').replaceChildren();$('studentDetail').hidden=true;
     setLogged(false);
     $('loginStatus').textContent = 'Abgemeldet.';
   };

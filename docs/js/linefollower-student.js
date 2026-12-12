@@ -13,6 +13,7 @@
   let conflict = false;
   let activeLevel = 1;
   let studentSeed = '';
+  let competency=null;
 
   // Stable per-student permutations. Original question and answer indices
   // remain the canonical identifiers for storage, grading and teacher review.
@@ -547,6 +548,11 @@
         ? 'Dein Sicherheitscheck ist eingereicht. Deine Lehrkraft prüft den Lernstand und kann den Bau freigeben.'
         : 'Schließe alle Missionen und den Sicherheitscheck ab. Danach prüft deine Lehrkraft deinen Lernstand und gibt den Bau frei.';
     unlocked.classList.toggle('lf-hidden', !released);
+    const host=$('competencyStatus');host.replaceChildren();
+    if(competency){const p=document.createElement('p');p.textContent=competency.passed?'✓ Antestat bestanden.':'Antestat noch nicht bestanden. Wiederhole die Missionen: '+competency.repeat_missions.join(', ')+'.';host.append(p);if(competency.feedback){const q=document.createElement('p');q.textContent=competency.feedback;host.append(q)}
+    if(!competency.passed)for(const id of competency.repeat_missions){const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent='Mission '+id+' trainieren';b.onclick=async()=>{await saveNow();TW.efArena.openStudent({id:studentSeed,active:id,levels,state,repeat:[id]})};host.append(b)}
+    }else if(state?.readyForReview){host.textContent='Nächster Schritt: persönliches Antestat bei deiner Lehrkraft.';}
+
   }
 
   function render() {
@@ -558,6 +564,7 @@
   async function refreshProject() {
     try {
       const data = await TW.api('linefollower/load');
+      try{competency=(await TW.api('competency/status')).antestat}catch{}
       released = data.project_released === true;
       releasedAt = data.released_at || null;
       renderProject();
@@ -587,6 +594,7 @@
       levels = data.levels;
       if (!Array.isArray(levels) || levels.length !== 8) throw new Error('Der Lernpfad ist unvollständig.');
       const progress = await TW.api('linefollower/load');
+      try{competency=(await TW.api('competency/status')).antestat}catch{}
       state = normalizeState(progress.state);
       revision = Number(progress.revision) || 0;
       released = progress.project_released === true;
@@ -604,7 +612,7 @@
     }
   }
 
-  $('efArenaOpen').onclick=async()=>{if(!state||!studentSeed)return;await saveNow();TW.efArena.openStudent({id:studentSeed,active:activeLevel,levels});};
+  $('efArenaOpen').onclick=async()=>{if(!state||!studentSeed)return;await saveNow();TW.efArena.openStudent({id:studentSeed,active:activeLevel,levels,state,repeat:competency?.repeat_missions||[]});};
   $('gateRetry').onclick = () => location.reload();
   $('refreshRelease').onclick = refreshProject;
   $('levelPickerBack').onclick = async event => {

@@ -162,7 +162,8 @@
     body.append(reflection);
 
     const ready = item.state.readyForReview === true;
-    $('releaseButton').disabled = !ready || item.project_released;
+    $('releaseButton').disabled = !ready || item.project_released || !item.competency?.antestat?.passed;
+    const ant=document.createElement('button');ant.type='button';ant.className='secondary';ant.textContent=TW.efCompetency.label(item.competency?.antestat);ant.disabled=!ready;ant.onclick=()=>TW.efCompetency.open(item,course.id,refresh);body.prepend(ant);
     $('releaseButton').hidden = item.project_released;
     $('withdrawButton').hidden = !item.project_released;
     $('detailStatus').textContent = item.project_released
@@ -176,8 +177,8 @@
     busy = true;
     $('teacherStatus').textContent = 'Lernstände werden geladen …';
     try {
-      const data = await TW.api('linefollower/list');
-      paintRows(Array.isArray(data) ? data : []);
+      const cid=course.id;const [data,competencies] = await Promise.all([TW.api('linefollower/list'),TW.api('competency/list',{course:cid})]);if(course?.id!==cid)return;
+      paintRows(Array.isArray(data) ? data.map(x=>({...x,courseId:cid,competency:competencies[x.id]})) : []);
       $('teacherStatus').textContent = 'Live · zuletzt aktualisiert ' + new Date().toLocaleTimeString('de-DE');
       if (selected) showDetail(selected,false);
     } catch (e) {
@@ -205,7 +206,7 @@
     } catch (e) {
       $('detailStatus').textContent = e.message;
     } finally {
-      $('releaseButton').disabled = false;
+      $('releaseButton').disabled = !rows.find(r=>r.id===selected)?.competency?.antestat?.passed;
       $('withdrawButton').disabled = false;
     }
   }

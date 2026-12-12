@@ -47,7 +47,14 @@ function assess(task,reason){
  need('Erfolgskontrolle',[/test|pruf|mess|kontroll/,/danach|anschliess|erneut|wieder|nach|erfolg/],'Erfolgskontrolle: Erkläre, wie du nach der Korrektur überprüfst, ob der Fehler behoben ist.');
  break;
  }
- return {ok:issues.length===0,issues,matched};
+ const cautions=[];
+ const clauses=s.split(/[.!?;\n]+/);
+ const flag=(test,message)=>{if(clauses.some(c=>test.test(c)))cautions.push(message)};
+ if(task.id===2){flag(/(?:amperemeter|strommess\w*)[^.]{0,40}parallel|parallel[^.]{0,40}(?:amperemeter|strommess\w*)/,'Prüfe, ob Strommessung in Reihe und Spannungsmessung parallel korrekt unterschieden werden.');flag(/(?:voltmeter|spannungsmess\w*)[^.]{0,40}(?:in reihe|seriell)/,'Möglicher Widerspruch bei der Spannungsmessung.')}
+ if(task.id===3)flag(/(?:widerstand)[^.]{0,30}(?:uberbruck|weglass|entfern)/,'Prüfe die Schutzwirkung des Vorwiderstands.');
+ if(task.id===6)flag(/motor[^.]{0,35}direkt[^.]{0,35}(?:sensor|steuerausgang)/,'Prüfe, ob der Motor direkt aus dem Steuerausgang gespeist werden soll oder ob dies ausdrücklich ausgeschlossen wird.');
+ if(task.id===8)flag(/(?:eingeschalt|unter spannung)[^.]{0,30}(?:umsteck|lot|reparier)/,'Prüfe die Aussage zur spannungsfreien Fehlersuche.');
+ return {ok:issues.length===0,issues,matched,cautions};
 }
 TW.lfReason={assess};
 })(window.TW);

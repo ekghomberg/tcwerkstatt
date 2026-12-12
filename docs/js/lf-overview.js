@@ -24,7 +24,7 @@ function metrics(item,levels){
    const r=TW.lfReason.assess(task,reason);
    // Rubric check is only an estimate, never a saved grade.
    const checks=r.matched.length+r.issues.length;
-   const reasonPoints=reason&&checks?Math.round(5*r.matched.length/checks*2)/2:0;
+   const manual=item.competency?.reviews?.[id];const reasonPoints=manual?.reason===reason?Number(manual.points):reason&&checks?Math.round(5*r.matched.length/checks*2)/2:0;
    const penalty=Math.min(4,Math.max(0,q-1)*.5+Math.max(0,ap-1)*.5);
    p=Math.max(0,correct/l.questions.length*5+ac/task.fields.length*10+reasonPoints-penalty);
    points+=p;max+=20;
@@ -71,7 +71,7 @@ function openMission(item,levels,id,trigger){
   row.append(E('strong',f.label),E('p','Schülereingabe: '+(present?TW.lineApplications.labelValue(f,v):'Noch keine Eingabe')),E('p','Erwartet: '+TW.lineApplications.labelValue(f,task.expected[f.key])));app.append(row);
  }d.append(app);
  const reason=E('section');reason.append(E('h3','Begründung'),E('p',task.reason),E('p',a?.reason||'Noch keine Begründung gespeichert.','tw-mission-text'));
- if(a?.reason){const r=TW.lfReason.assess(task,a.reason);reason.append(E('p',r.ok?'Stichwortprüfung: erwartete Aspekte erkannt.':'Stichwortprüfung: '+r.issues.join(' · ')));}
+ if(a?.reason){const r=TW.lfReason.assess(task,a.reason);reason.append(E('p',r.ok?'Stichwortprüfung: erwartete Aspekte erkannt.':'Stichwortprüfung: '+r.issues.join(' · ')));if(r.cautions?.length)reason.append(E('p','Mögliche fachliche Widersprüche (manuell prüfen): '+r.cautions.join(' · ')));if(item.courseId&&TW.efCompetency)reason.append(TW.efCompetency.reviewControl(item,id,a.reason,item.courseId,null));}
  if(id===8&&s.reflection&&s.reflection!==a?.reason)reason.append(E('h3','Zusätzlicher Sicherheitscheck'),E('p',s.reflection,'tw-mission-text'));d.append(reason);
  d.append(E('p','Angezeigt wird der zuletzt gespeicherte Stand beim Öffnen, nicht der vollständige Verlauf früherer Antworten oder ungespeicherte Experimente.','small'));
  d.addEventListener('close',()=>{if(activeDialog===d)activeDialog=null;d.remove();if(trigger?.isConnected)trigger.focus();},{once:true});

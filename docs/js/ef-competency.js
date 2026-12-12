@@ -1,0 +1,38 @@
+(function competency(TW){
+'use strict';
+const cases=[
+['Blackbox','Sensor reagiert auf Schwarz und Weiß, aber die Räder reagieren nicht.','Prüfe das Sensorsignal am Eingang der Steuerung; prüfe danach die Steuer- und Motorreaktion einzeln.','Die Räder reagieren, obwohl die Spur unverändert ist.','Sensorwerte und Verarbeitung getrennt prüfen; Kontaktfehler bzw. Fremdlicht eingrenzen und erneut testen.'],
+['Stromkreis','Kein Motor läuft. Die Batterie scheint in Ordnung. Wie misst du Spannung und Strom korrekt?','Spannung parallel messen; Strom bei abgeschalteter Versorgung in Reihe einschleifen, richtige Buchse und Messbereich wählen.','Eine Schaltung bleibt aus; das Multimeter wurde falsch angeschlossen.','Spannung parallel und Strom in Reihe messen; vor dem Umstecken abschalten, Buchsen und Messbereich prüfen.'],
+['LED','Eine LED leuchtet nicht; Versorgung 6 V, LED 2 V, maximal 20 mA.','Polung und Kontakte spannungsfrei prüfen; R mindestens 200 Ω, nächster verfügbarer größerer Wert.','LED ist zu hell; Versorgung 9 V, LED 2 V, maximal 20 mA.','Versorgung trennen, R mindestens 350 Ω, nächsten verfügbaren größeren Wert wählen; Polung prüfen.'],
+['Sensor','Schwarz und Weiß liefern nahezu gleiche Messwerte.','Abstand, Ausrichtung, Fremdlicht und Sender/Empfänger prüfen; unter gleichen Bedingungen erneut messen.','Der Roboter erkennt die Spur nur bei Raumlicht, nicht am Fenster.','Fremdlicht reduzieren/abschirmen, Abstand konstant halten und beide Flächen erneut messen.'],
+['Potentiometer','Dunkelwerte bis 30 %, Hellwerte ab 70 %. Motor schaltet unzuverlässig.','Schwelle etwa 50 %; beide Flächen testen und Reserve zu den Messbereichen einhalten.','Dunkelwerte bis 20 %, Hellwerte ab 60 %. Roboter schaltet zu spät.','Schwelle etwa 40 %, schrittweise einstellen und beide Flächen prüfen.'],
+['Transistor','Steuersignal liegt an, der Motor läuft nicht. Was prüfst du?','Basisstrom und Basiswiderstand, Anschlüsse laut Datenblatt, Lastversorgung und Motor prüfen; Freilaufdiode korrekt anschließen.','Beim Abschalten des Motors fällt die Steuerung aus.','Versorgung trennen; Freilaufdiode auf korrekte Polung und Verbindung prüfen; Induktionsspannung erklären, Lastpfad prüfen.'],
+['Steuerung','Roboter fährt in der Kurve von der Spur weg.','Sensor- und Motorzuordnung prüfen; einzelne Korrektur testen und erneut messen.','Roboter fährt nach einer Lenkkorrektur weiter schräg.','Sensorwerte nach Bewegung erneut auswerten, Motorreaktion kontrollieren und Rückkopplung prüfen.'],
+['Sicherheit','Ein Bauteil wird heiß, du vermutest eine Lötbrücke.','Versorgung sofort trennen; spannungsfrei prüfen und fachgerecht korrigieren, erst kontrolliert testen.','Beim ersten Einschalten riecht die Schaltung auffällig; eine Verbindung ist lose.','Sofort ausschalten, spannungsfrei Sichtprüfung und Schaltplanabgleich, korrigieren, kontrolliert testen.']
+];
+const E=(t,s,c)=>{const n=document.createElement(t);if(s!==undefined)n.textContent=s;if(c)n.className=c;return n};
+const B=(s,fn)=>{const b=E('button',s,'secondary');b.type='button';b.onclick=fn;return b};
+function dialog(title){const d=E('dialog',undefined,'tw-mission-dialog'),h=E('div',undefined,'tw-mission-head');h.append(E('h2',title),B('Schließen',()=>d.close()));d.append(h);document.body.append(d);d.addEventListener('close',()=>d.remove(),{once:true});d.showModal();return d}
+const label=a=>!a?'Antestat offen':a.passed?'Antestat bestanden':'Wiederholen: '+a.repeat_missions.join(', ');
+async function open(item,course,onSaved){
+ const d=dialog('Antestat · '+item.name),area=E('div','Lädt …');d.append(area);
+ let out;try{out=await TW.api('competency/status',{course,id:item.id})}catch(e){area.textContent=e.message;return}
+ const a=out.antestat,repeat=a&&!a.passed?a.repeat_missions:cases.map((_,i)=>i+1),scores=Array.from({length:8},(_,i)=>repeat.includes(i+1)?null:a.scores[i]),variant=a&&a.history.length%2?'B':'A';
+ area.replaceChildren(E('p',label(a)+' · Variante '+variant),E('p','Persönliche mündlich-praktische Prüfung. 0 = nicht gelöst, 1 = teilweise/mit Hilfe, 2 = selbstständig und fachlich richtig. Mindestens 12/16, Strommessung und Sicherheit jeweils 2.'));
+ if(a)area.append(E('p','Bisherige Prüfungen: '+a.history.length+' · '+a.scores.reduce((x,y)=>x+y,0)+'/16 Punkte. '+(a.feedback||'')));
+ if(item.project_released)area.append(E('p','Der Bau ist bereits freigegeben. Eine bestehende Freigabe wird nicht automatisch zurückgenommen.'));
+ if(!item.state.readyForReview){area.append(E('p','Der Lernpfad muss vor der Prüfung abgeschlossen sein.'));return}
+ const status=E('p'),inputs=[];
+ for(const id of repeat){const c=cases[id-1],s=E('section',undefined,'tw-mission-answer neutral'),title=E('h3',id+' · '+c[0]),sel=E('select');sel.setAttribute('aria-label','Punkte Mission '+id);['Bitte bewerten','0 – nicht gelöst','1 – mit Hilfe','2 – selbstständig'].forEach((t,i)=>sel.append(new Option(t,i?String(i-1):'')));sel.onchange=()=>{scores[id-1]=sel.value===''?null:Number(sel.value);update()};inputs.push(sel);s.append(title,E('p',c[variant==='A'?1:3]),E('p','Erwartung: '+c[variant==='A'?2:4]),sel);area.append(s)}
+ const feedback=E('textarea');feedback.maxLength=1000;feedback.placeholder='Rückmeldung / gezielte Wiederholungsaufträge';feedback.setAttribute('aria-label','Rückmeldung');feedback.value=a?.feedback||'';
+ const save=B('Prüfung speichern',async()=>{if(scores.some(x=>x===null))return;if(!confirm('Diese Antestat-Bewertung verbindlich speichern?'))return;save.disabled=true;try{const r=await TW.api('competency/record',{course,id:item.id,payload:{scores,variant,feedback:feedback.value}});area.replaceChildren(E('h3',label(r.antestat)),E('p',r.antestat.scores.reduce((x,y)=>x+y,0)+'/16 Punkte'),E('p',r.antestat.passed?'Baufreigabe jetzt im Freigabebereich möglich.':'Die betroffenen Missionen werden zur Wiederholung angezeigt.'),B('Schließen',()=>d.close()));onSaved?.()}catch(e){status.textContent=e.message;save.disabled=false}});
+ function update(){const all=scores.every(x=>x!==null),total=scores.reduce((x,y)=>x+(y??0),0);status.textContent=total+'/16 Punkte'+(all?' · '+(total>=12&&scores[1]===2&&scores[7]===2?'Bestanden':'Nicht bestanden'):' · noch '+scores.filter(x=>x===null).length+' offen');save.disabled=!all}
+ area.append(feedback,status,save);update();
+}
+function reviewControl(item,id,reason,course,estimated,onSaved){
+ const root=E('section',undefined,'tw-mission-answer neutral');root.append(E('h3','Fachliche Lehrkraftbewertung · 0–5 Punkte'),E('p','Prüfe fachliche Richtigkeit, Wirkungskette, Vollständigkeit und den Bezug zur konkreten Aufgabe. Automatische Hinweise sind keine abschließende Inhaltsbewertung.'));
+ const existing=item.competency?.reviews?.[id],valid=existing?.reason===reason,sel=E('select');sel.setAttribute('aria-label','Begründungspunkte');sel.append(new Option('Punkte auswählen',''));for(let i=0;i<=10;i++)sel.append(new Option(String(i/2).replace('.',',')+' / 5',String(i/2)));sel.value=valid?String(existing.points):String(estimated??'');const text=E('textarea');text.maxLength=1000;text.placeholder='Fachliche Rückmeldung (intern)';text.value=valid?existing.feedback:'';const status=E('p');if(existing&&!valid)status.textContent='Begründung wurde geändert. Bitte neu bewerten.';
+ const b=B('Bewertung speichern',async()=>{if(sel.value==='')return;b.disabled=true;try{const r=await TW.api('competency/review',{course,id:item.id,payload:{mission:id,reason,points:Number(sel.value),feedback:text.value}});item.competency=r;status.textContent='Manuelle Bewertung gespeichert.';onSaved?.()}catch(e){status.textContent=e.message}finally{b.disabled=false}});root.append(sel,text,b,status);return root;
+}
+TW.efCompetency={cases,label,open,reviewControl};
+})(window.TW);

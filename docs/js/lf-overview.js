@@ -32,8 +32,10 @@ function metrics(item,levels){
   return {id,title:l.title,q,ap,finished,started,p};
  });
  const any=parts.some(p=>p.started);
- const pct=max?points/max*100:null;
- return {current:any?current:null,done,qTotal,aTotal,parts,pct,np:pct===null?null:thresholds.filter(t=>pct+1e-8>=t).length,points,max};
+ const bonus=item.feedback?.reviewed_at?Math.max(0,Math.min(5,Number(item.feedback.points)||0)):0;
+ const bonusApplied=done===8?bonus:0;
+ const pct=max?Math.min(100,(points+bonusApplied)/max*100):null;
+ return {current:any?current:null,done,qTotal,aTotal,parts,bonus,bonusApplied,pct,np:pct===null?null:thresholds.filter(t=>pct+1e-8>=t).length,points,max};
 }
 function cells(item,levels){
  const m=metrics(item,levels),name=E('td',item.name,'tw-lf-name');
@@ -47,6 +49,7 @@ function cells(item,levels){
  }path.append(grid,E('small',m.done+'/8 abgeschlossen','tw-lf-progress'));
  const attempts=E('td',String(m.qTotal+m.aTotal),'tw-lf-attempts');attempts.append(E('small','W '+m.qTotal+' · A '+m.aTotal));
  const grade=E('td',gradeLabel(m.pct),'tw-lf-grade');if(m.pct!==null)grade.append(E('small',Math.round(m.pct)+' % · '+m.max/20+' M.'));
+ if(item.feedback&&TW.efFeedback){const b=TW.efFeedback.rowButton(item);if(b)grade.append(b);}
  return {m,cells:[name,active,path,attempts,grade]};
 }
 let activeDialog=null;
@@ -77,5 +80,5 @@ function openMission(item,levels,id,trigger){
  d.addEventListener('close',()=>{if(activeDialog===d)activeDialog=null;d.remove();if(trigger?.isConnected)trigger.focus();},{once:true});
  document.body.append(d);activeDialog=d;d.showModal();
 }
-TW.lfOverview={metrics,cells,gradeLabel,quality,closeMission,legend:'Leistungsampel: Grün = gut (ab 75 %, 1+ bis 2−), Gelb = mittel (60 bis unter 75 %, 3+ bis 3−), Orange = schwach (45 bis unter 60 %, 4+ bis 4−), Rot = schlecht (unter 45 %, 5+ bis 6). Grau = noch nicht bewertet. Haken = abgeschlossen, gestrichelter Rand = in Bearbeitung, dunkler Rahmen = zuletzt geöffnete Mission. Farben laufender Missionen sind vorläufig. W = Wissenscheck, A = Anwendung. Notenvorschlag: bisher geprüfte oder abgeschlossene Missionen, je 20 P. (5 Wissen, 10 Anwendung, 5 geschätzte Begründung; −0,5 je zusätzlichem Versuch, max. −4). Ungeprüfte Teile zählen dabei als offen bzw. 0 P.; keine Note ohne Prüfversuch oder Abschluss. Noten 1+ bis 6 nach dem bestehenden Linienfolger-Notenschlüssel (1+ ab 98 %, 1 ab 95 %, 1− ab 90 %, 2+ ab 85 %, 2 ab 80 %, 2− ab 75 %, 3+ ab 70 %, 3 ab 65 %, 3− ab 60 %, 4+ ab 55 %, 4 ab 50 %, 4− ab 45 %, 5+ ab 40 %, 5 ab 30 %, 5− ab 20 %, darunter 6). Klick auf eine Mission öffnet ihre gespeicherten Antworten. Textprüfung ist vorläufig; keine automatische Notenfreigabe.'};
+TW.lfOverview={metrics,cells,gradeLabel,quality,closeMission,legend:'Leistungsampel: Grün = gut (ab 75 %, 1+ bis 2−), Gelb = mittel (60 bis unter 75 %, 3+ bis 3−), Orange = schwach (45 bis unter 60 %, 4+ bis 4−), Rot = schlecht (unter 45 %, 5+ bis 6). Grau = noch nicht bewertet. Haken = abgeschlossen, gestrichelter Rand = in Bearbeitung, dunkler Rahmen = zuletzt geöffnete Mission. Farben laufender Missionen sind vorläufig. W = Wissenscheck, A = Anwendung. Notenvorschlag: bisher geprüfte oder abgeschlossene Missionen, je 20 P. (5 Wissen, 10 Anwendung, 5 geschätzte Begründung; −0,5 je zusätzlichem Versuch, max. −4). Ungeprüfte Teile zählen dabei als offen bzw. 0 P.; keine Note ohne Prüfversuch oder Abschluss. Noten 1+ bis 6 nach dem bestehenden Linienfolger-Notenschlüssel (1+ ab 98 %, 1 ab 95 %, 1− ab 90 %, 2+ ab 85 %, 2 ab 80 %, 2− ab 75 %, 3+ ab 70 %, 3 ab 65 %, 3− ab 60 %, 4+ ab 55 %, 4 ab 50 %, 4− ab 45 %, 5+ ab 40 %, 5 ab 30 %, 5− ab 20 %, darunter 6). Klick auf eine Mission öffnet ihre gespeicherten Antworten. Feedback: bis zu 5 von der Lehrkraft vergebene Zusatzpunkte, nach Abschluss aller acht Missionen auf die 160 Basispunkte angerechnet (maximal 100 %). Die einzelnen Missionsfarben bleiben unverändert. Textprüfung ist vorläufig; keine automatische Notenfreigabe.'};
 })(window.TW);

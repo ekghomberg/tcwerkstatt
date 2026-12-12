@@ -14,7 +14,7 @@ function renderLF(){
  const data=lfRows.map(item=>({item,...TW.lfOverview.cells(item,lfLevels)}));
  const q=$('lfSearch').value.trim().toLowerCase(),sort=$('lfSort').value;
  const started=data.filter(x=>x.m.current!==null).length,complete=data.filter(x=>x.m.done===8).length;
- $('lfKpi').textContent=data.length+' Schüler · '+started+' begonnen · '+complete+' vollständig abgeschlossen · '+data.filter(x=>x.item.project_released).length+' Bau freigegeben';
+ $('lfKpi').textContent=data.length+' Schüler · '+started+' begonnen · '+complete+' vollständig abgeschlossen · '+data.filter(x=>x.item.project_released).length+' Bau freigegeben · '+data.filter(x=>x.item.feedback&&!x.item.feedback.reviewed_at).length+' Feedback offen';
  const shown=data.filter(x=>!q||x.item.name.toLowerCase().includes(q)).sort((a,b)=>(sort==='progress'?b.m.done-a.m.done||(b.m.current||0)-(a.m.current||0):sort==='attempts'?(b.m.qTotal+b.m.aTotal)-(a.m.qTotal+a.m.aTotal):sort==='grade'?(b.m.np??-1)-(a.m.np??-1):0)||a.item.name.localeCompare(b.item.name,'de'));
  for(const x of shown){const tr=el('tr');tr.append(...x.cells);
  const td=cell(tr,'');const link=el('a',x.item.project_released?'Freigegeben · Details':'Details','tw-lf-detail');link.href='linienfolger.html?course='+encodeURIComponent(course.id)+'&student='+encodeURIComponent(x.item.id);const a=el('button',TW.efCompetency.label(x.item.competency?.antestat),'secondary');a.type='button';a.disabled=!x.item.state.readyForReview;a.onclick=()=>TW.efCompetency.open(x.item,course.id,()=>refreshLF(epoch));td.append(link,a,deleteRowButton(x.item));body.append(tr);}
@@ -24,9 +24,9 @@ async function refreshLF(requestEpoch){
  if(!course||lfBusy)return;lfBusy=true;
  try{if(!lfLevels){const response=await fetch('../module/linienfolger/levels.json',{cache:'no-cache'});if(!response.ok)throw Error('Missionsdaten fehlen');lfLevels=(await response.json()).levels;}
  if(requestEpoch!==epoch)return;
- const [data,competencies]=await Promise.all([TW.api('linefollower/list'),TW.api('competency/list',{course:course.id})]);
+ const [data,competencies,feedbacks]=await Promise.all([TW.api('linefollower/list'),TW.api('competency/list',{course:course.id}),TW.api('feedback/list',{course:course.id})]);
  if(requestEpoch!==epoch)return;
- lfRows=Array.isArray(data)?data.map(x=>({...x,courseId:course.id,competency:competencies[x.id]})):[];renderLF();$('lfStatus').textContent='Linienfolger live · '+new Date().toLocaleTimeString('de-DE')+' · zuletzt gespeicherter Stand';
+ lfRows=Array.isArray(data)?data.map(x=>({...x,courseId:course.id,competency:competencies[x.id],feedback:feedbacks[x.id]})):[];renderLF();$('lfStatus').textContent='Linienfolger live · '+new Date().toLocaleTimeString('de-DE')+' · zuletzt gespeicherter Stand';
  }catch(e){if(requestEpoch===epoch)$('lfStatus').textContent='Linienfolger: '+e.message;}finally{lfBusy=false;}
 }
 $('efArenaTeacher').onclick=()=>{if(course?.module==='blackbox')TW.efArena.openTeacher(course.id);else msg('Bitte einen EF-Kurs auswählen.');};

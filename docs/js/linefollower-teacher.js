@@ -177,8 +177,8 @@
     busy = true;
     $('teacherStatus').textContent = 'Lernstände werden geladen …';
     try {
-      const cid=course.id;const [data,competencies] = await Promise.all([TW.api('linefollower/list'),TW.api('competency/list',{course:cid})]);if(course?.id!==cid)return;
-      paintRows(Array.isArray(data) ? data.map(x=>({...x,courseId:cid,competency:competencies[x.id]})) : []);
+      const cid=course.id;const [data,competencies,feedbacks] = await Promise.all([TW.api('linefollower/list'),TW.api('competency/list',{course:cid}),TW.api('feedback/list',{course:cid})]);if(course?.id!==cid)return;
+      paintRows(Array.isArray(data) ? data.map(x=>({...x,courseId:cid,competency:competencies[x.id],feedback:feedbacks[x.id]})) : []);
       $('teacherStatus').textContent = 'Live · zuletzt aktualisiert ' + new Date().toLocaleTimeString('de-DE');
       if (selected) showDetail(selected,false);
     } catch (e) {

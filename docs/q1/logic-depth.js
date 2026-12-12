@@ -142,22 +142,24 @@
       }
     }catch{}
   }
+  let requestNo=0;
   async function start(){
-    root.replaceChildren();
+    const request=++requestNo;activeStation=-1;root.replaceChildren();
     if(!course){progress([],'Melde dich auf der Kursübersicht an, um den Lernpfad zu öffnen.');return}
     try{
       const questions=await Promise.all(names.map((_,station)=>window.TW.api('logic/xpQuestion',{level,station,course})));
+      if(request!==requestNo)return;
       const reload=button('Trainingsstand aktualisieren',()=>start(),'button quiet');
       root.append(reload);
-      const training=questions.find(q=>q.training);
-      if(training){const p=document.createElement('p');p.className='muted';p.textContent=training.training;root.append(p);}
+      const training=questions.find(q=>q.trainingRequired);
+      if(training){const p=document.createElement('p');p.className='muted';p.textContent='🔒 Alle Trainingsaufgaben bearbeiten und mindestens 80 % im Durchschnitt erreichen. Danach werden die Missionen nacheinander freigegeben.';root.append(p);}
       progress(questions);
       questions.forEach((q,station)=>{
         const box=document.createElement('details');box.className='card depth-station';box.open=!q.done&&station===questions.findIndex(x=>!x.done);
         if(box.open)activeStation=station;
         box.addEventListener('toggle',()=>{if(box.open)activeStation=station;else if(activeStation===station)activeStation=-1});
         box.addEventListener('pointerdown',()=>{if(box.open)activeStation=station});box.addEventListener('focusin',()=>{if(box.open)activeStation=station});
-        const summary=document.createElement('summary');summary.textContent=names[station]+' · '+q.xp+' XP'+(q.done?' ✓':'');box.append(summary);
+        const summary=document.createElement('summary');summary.textContent=names[station]+' · '+q.xp+' XP'+(q.done?' ✓':q.locked?' · 🔒':'');box.append(summary);
         if(q.locked&&!q.done){
           const p=document.createElement('p');p.className='muted';p.textContent=q.reason||'Diese Mission wird nach der vorherigen Pflichtstation freigeschaltet.';box.append(p);
           if(q.reason==='TRAINING_REQUIRED'||q.trainingRequired){
@@ -185,7 +187,7 @@
               summary.textContent=names[station]+' · '+q.xp+' XP ✓';
               const completed=questions.slice(0,3).every(x=>x.done);
               if(completed)await refreshUnlock(questions);else progress(questions);
-              box.append(button('Weitere Mission öffnen →',()=>start(),'button quiet'));
+              if(questions.some(x=>!x.done))box.append(button('Weitere Mission öffnen →',()=>start(),'button quiet'));
             }catch(err){
               feedback.textContent=err.message||'Die Antwort konnte nicht gespeichert werden.';
               choices.querySelectorAll('button').forEach(b=>b.disabled=false);
@@ -197,8 +199,11 @@
       });
       await refreshUnlock(questions);
     }catch(err){
+      if(request!==requestNo)return;
+      root.append(button('Erneut laden',()=>start(),'button quiet'));
       progress([],'Lernpfad konnte nicht geladen werden: '+(err.message||'Melde dich erneut auf der Kursübersicht an.'));
     }
   }
+  window.addEventListener('q1-training-updated',()=>{if(root.querySelector('.depth-station')&&!root.querySelector('.depth-choice:not(:disabled)'))start()});
   start();
 })();

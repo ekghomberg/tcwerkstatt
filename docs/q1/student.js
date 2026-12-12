@@ -26,12 +26,23 @@ function mixedChoices(choices,level,station){
  for(let i=result.length-1;i>0;i--){const j=Math.floor(next()*(i+1));[result[i],result[j]]=[result[j],result[i]]}
  return result;
 }
+function levelArt(l){
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+ svg.setAttribute('viewBox','0 0 280 105');svg.setAttribute('aria-hidden','true');svg.classList.add('q1-level-art');
+ const base='<rect width="280" height="105" rx="8" fill="#eaf1ec"/><g stroke="#426653" stroke-width="2" fill="none" stroke-linejoin="round">';
+ const end='</g>';
+ if(l.plus)svg.innerHTML=base+'<path d="M22 30H116M22 43H116M22 56H116M22 69H116M116 24V76M160 53H251"/><rect x="116" y="24" width="44" height="52" fill="#fff"/><path d="M145 87H236" stroke="#28805c" stroke-width="5"/></g><text x="20" y="19" font-size="12" fill="#426653">56 Leitungen</text><text x="127" y="56" font-size="15" fill="#174d36">≥1</text><text x="178" y="42" font-size="23" font-weight="700" fill="#174d36">100 €</text><text x="178" y="70" font-size="12" fill="#426653">Zielkosten</text>';
+ else if(l.n===3){let s=base;for(let r=0;r<4;r++)for(let k=0;k<4;k++)s+='<rect x="'+(80+k*29)+'" y="'+(7+r*22)+'" width="29" height="22" fill="'+((r<2||k===1)?'#c2e3cd':'#fff')+'"/>';s+='<rect x="81" y="8" width="114" height="42" rx="9" stroke="#268857" stroke-width="3"/><rect x="110" y="8" width="27" height="86" rx="8" stroke="#cc8b2d" stroke-width="3"/>'+end;svg.innerHTML=s;}
+ else if(l.n===2)svg.innerHTML=base+'<path d="M14 30H62M14 69H62M112 50H150V35H178M14 86H163V69H178M228 52H264"/><rect x="62" y="20" width="50" height="59" fill="#fff"/><rect x="178" y="25" width="50" height="54" fill="#fff"/><circle cx="264" cy="52" r="8" fill="#68b77d"/>'+end+'<text x="82" y="56" font-size="19" fill="#174d36">&amp;</text><text x="191" y="56" font-size="18" fill="#174d36">≥1</text>';
+ else svg.innerHTML=base+'<path d="M20 30H103" stroke="#28905e" stroke-width="4"/><path d="M20 74H103" stroke="#c76767" stroke-width="4"/><rect x="103" y="15" width="74" height="74" fill="#fff"/><path d="M177 52H254" stroke="#28905e" stroke-width="4"/>'+end+'<text x="132" y="60" font-size="24" fill="#174d36">≥1</text><text x="19" y="22" font-size="12" fill="#174d36">A = 1</text><text x="19" y="95" font-size="12" fill="#174d36">B = 0</text><text x="230" y="44" font-size="12" fill="#174d36">Y = 1</text>';
+ return svg;
+}
 function renderLevels(){
  const root=$('levelCards');root.replaceChildren();
  levels.filter(l=>l.n!==4||(data.levels||[]).includes(4)).forEach(l=>{
   const enabled=(data.configuredLevels||data.levels||[]).includes(l.n),unlocked=(data.levels||[]).includes(l.n),a=document.createElement(unlocked?'a':'article');
   a.className='card cardlink';if(unlocked)a.href=l.href;
-  const tag=document.createElement('span');tag.className='leveltag';tag.textContent='LEVEL 0'+l.n+(l.plus?'+':'')+(unlocked?' · FREI':enabled?' · NÄCHSTES LEVEL':' · GESPERRT');a.append(tag);
+  const tag=document.createElement('span');tag.className='leveltag';tag.textContent='LEVEL 0'+l.n+(l.plus?'+':'')+(unlocked?' · FREI':enabled?' · 🔒 NÄCHSTES LEVEL':' · 🔒 GESPERRT');a.append(tag,levelArt(l));
   const title=document.createElement('h3');title.textContent=l.title;a.append(title);
   const text=document.createElement('p');text.className='muted';text.textContent=l.sub;a.append(text);
   const push=document.createElement('strong');push.className='push';push.textContent=unlocked?(l.plus?(data.kvPlus?.done?'Bestanden · 300 XP':data.kvPlus?.attempts?'Weiter üben · Bestwert '+data.kvPlus.best+' %':'Mission starten · 300 XP'):'Training öffnen'):enabled?'Schließe zuerst den Kernpfad von Level 0'+String(l.n-1)+' ab':'Noch nicht für den Kurs freigegeben';a.append(push);root.append(a);
@@ -61,19 +72,9 @@ function renderGrades(){
 }
 async function loadChallenge(){
  const root=$('challengeBox');root.replaceChildren();
- for(const level of data.levels||[]){
-  for(let station=0;station<5;station++){
-   const q=await window.TW.api('logic/xpQuestion',{level,station,course:courseId});
-   if(q.done)continue;
-   const tag=document.createElement('span');tag.className='leveltag';tag.textContent='LEVEL 0'+level+' · '+(['Discover','Training','Challenge','Deep Dive','Boss Mission'][station])+' · '+q.xp+' XP';
-   let activeSeconds=0, lastTick=performance.now();const tick=setInterval(()=>{if(!root.contains(h)){clearInterval(tick);return}const now=performance.now();if(!document.hidden&&document.hasFocus())activeSeconds+=Math.min(2,(now-lastTick)/1000);lastTick=now},1000);
-   const h=document.createElement('h3');h.textContent=q.question;
-   root.append(tag,h);
-   mixedChoices(q.choices,level,station).forEach(choice=>{const b=document.createElement('button');b.className='quiet';b.style.margin='6px 6px 0 0';b.textContent=choice;b.onclick=async()=>{b.disabled=true;try{const result=await window.TW.api('logic/xpAnswer',{level,station,answer:choice,course:courseId,seconds:Math.round(activeSeconds)});activeSeconds=0;if(!result.correct){b.disabled=false;const m=document.createElement('p');m.className='bad';m.textContent='Noch nicht richtig. Lies die Frage und versuche es erneut.';root.append(m);window.Q1Hints?.xp(level,station,false,m);return}window.Q1Hints?.xp(level,station,true,null);const m=document.createElement('p');m.className='good';m.textContent=result.awarded?'+'+result.xp+' XP · '+(result.explanation||'Mission geschafft!'):'Diese Lernmission ist bereits in deinem Fortschritt gespeichert.';root.append(m);await refresh()}catch(e){b.disabled=false;say(status,e.message||'Die Mission konnte nicht gespeichert werden.','error')}};root.append(b)});
-   const hint=document.createElement('p');hint.className='muted';hint.textContent=station<3?'Kernpfad':'Wahlmission · freiwillige Vertiefung';root.append(hint);return;
-  }
- }
- const done=document.createElement('p');done.className='good';done.textContent='Alle Lernmissionen der freigeschalteten Level sind abgeschlossen. Du kannst deine Simulationen weiter trainieren.';root.append(done);
+ const p=document.createElement('p');p.className='muted';p.textContent='Trainiere im jeweiligen Level. Ab 80 % und nach Bearbeitung aller Trainingsaufgaben werden die XP-Missionen dort nacheinander freigeschaltet.';
+ root.append(p);
+ const a=document.createElement('a');a.href='#levels';a.className='button quiet';a.textContent='Zum Training und Lernpfad ↑';root.append(a);
 }
 function render(){
  $('welcome').textContent='Willkommen, '+data.student.name;

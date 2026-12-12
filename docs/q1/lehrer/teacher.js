@@ -96,7 +96,18 @@ function showReview(row,d){
  $('reviewPanel').scrollIntoView({behavior:'smooth',block:'start'});
 }
 function efTone(score){return score==null?'ef-none':score>=75?'ef-good':score>=60?'ef-mid':score>=45?'ef-low':'ef-bad'}
+function groupedProgress(raw){
+ const groups=new Map(), ids=new Map();
+ for(const s of raw.students||[]){const key=s.name.trim().normalize('NFC').toLocaleLowerCase('de');if(!groups.has(key))groups.set(key,{...s,accounts:[]});const g=groups.get(key);g.accounts.push(s.id);ids.set(s.id,g.id)}
+ const map=new Map();for(const p of raw.progress||[]){const id=ids.get(p.student)||p.student,k=id+'|'+p.level;let a=map.get(k);if(!a){a={...p,student:id,station_details:[],xp:0,attempts:0,wrong:0,duration:0,core:0,stations:0,best:null};map.set(k,a)}a.xp=Math.max(a.xp,Number(p.xp||0));a.attempts+=Number(p.attempts||0);a.wrong+=Number(p.wrong||0);a.duration+=Number(p.duration||0);a.core=Math.max(a.core,Number(p.core||0));a.stations=Math.max(a.stations,Number(p.stations||0));if(p.best!=null)a.best=Math.max(a.best??0,Number(p.best));if(p.last_at&&(!a.last_at||p.last_at>a.last_at))a.last_at=p.last_at;for(const d of p.station_details||[]){let b=a.station_details.find(v=>v.station===d.station);if(!b)a.station_details.push({...d});else{b.done=b.done||d.done;b.attempts=Number(b.attempts||0)+Number(d.attempts||0)}}}
+ for(const a of map.values()){a.core=Math.max(a.core,a.station_details.filter(d=>d.done&&Number(d.station)<3).length);a.stations=Math.max(a.stations,a.station_details.filter(d=>d.done).length)}
+ const gates=new Map();for(const g of raw.gate_practice||[]){const id=ids.get(g.student)||g.student,k=id+'|'+g.gate;let a=gates.get(k);if(!a){a={...g,student:id,recent:[],attempts:0,best:null};gates.set(k,a)}a.attempts+=Number(g.attempts||0);if(g.best!=null)a.best=Math.max(a.best??0,Number(g.best));a.recent.push(...(g.recent||[]))}
+ const kv=new Map();for(const g of raw.kv_attempts||[]){const id=ids.get(g.student)||g.student;if(!kv.has(id))kv.set(id,{...g,student:id,recent:[]});kv.get(id).recent.push(...(g.recent||[]))}
+ const results=new Map();for(const g of raw.results||[]){const id=ids.get(g.student)||g.student,k=id+'|'+g.lesson;const a=results.get(k);if(!a||Number(g.best_score??-1)>Number(a.best_score??-1))results.set(k,{...g,student:id})}
+ return {...raw,students:[...groups.values()],progress:[...map.values()],gate_practice:[...gates.values()],kv_attempts:[...kv.values()],results:[...results.values()]};
+}
 function renderProgress(){
+ const original=overview;overview=groupedProgress(original);try{
  const anchor=$('progressAnchor');let root=$('levelProgress');if(!root){root=document.createElement('div');root.id='levelProgress';anchor.append(root)}root.replaceChildren();
  $('studentCount').textContent='· '+(overview.students||[]).length+' Schüler';
  
@@ -104,7 +115,7 @@ function renderProgress(){
  const legend=document.createElement('div');legend.className='ef-legend';for(const [label,cls] of [['Gut ≥75 %','ef-good'],['Mittel ≥60 %','ef-mid'],['Schwach ≥45 %','ef-low'],['Schlecht <45 %','ef-bad'],['Unbewertet','ef-none']]){const b=document.createElement('span');b.className=cls;b.textContent=label;legend.append(b)}root.append(legend);
  const wrap=document.createElement('div');wrap.className='tablewrap';const t=document.createElement('table');t.className='data progress-dense ef-progress';
  const levels=['1','2','2plus','3'];if((course?.levels||[]).includes(4)||(overview.progress||[]).some(p=>p.level==='4'&&(p.xp||p.stations||p.attempts)))levels.push('4');const head=t.insertRow();['Schüler/in',...levels.map(l=>'Level '+(l==='2plus'?'02+':'0'+l)),'XP gesamt','Note (Vorschlag)'].forEach(x=>{const th=document.createElement('th');th.scope='col';th.textContent=x;head.append(th)});
- (overview.students||[]).forEach(s=>{const row=t.insertRow();row.insertCell().textContent=s.name;const pp=(overview.progress||[]).filter(p=>p.student===s.id);
+ (overview.students||[]).forEach(s=>{const row=t.insertRow();const nameCell=row.insertCell();nameCell.textContent=s.name;if(s.accounts?.length>1){const badge=document.createElement('small');badge.textContent=' · '+s.accounts.length+' Konten';badge.title='Nach Vorname gruppiert; Konten bleiben getrennt';nameCell.append(badge)}const pp=(overview.progress||[]).filter(p=>p.student===s.id);
  levels.forEach(l=>{const c=row.insertCell(),p=pp.find(v=>v.level===l);if(!p){c.textContent='—';c.className='ef-none';return}
  const title=document.createElement('strong'),complete=l==='2plus'?p.stations>0:p.core>=3,started=!!(p.stations||p.attempts||p.xp);title.textContent=complete?'✓ Fertig':started?'◐ Begonnen':'○ Offen';title.className=complete?'good':started?'progress-started':'muted';const top=document.createElement('div');top.className='progress-cell-head';top.append(title);c.append(top);
  const info=document.createElement('p');info.className='progress-metrics';info.textContent=(l==='2plus'?(p.best==null?'—':p.best+' %'):p.core+'/3 · '+p.stations+'/5')+' · '+p.xp+' XP';c.append(info);const box=document.createElement('div');const observed=(p.station_details||[]).filter(d=>Number(d.attempts)>0);const visualScore=p.best!=null?Number(p.best):observed.length?Math.round(100*observed.filter(d=>d.done).length/observed.length):Number(p.attempts)>0?Math.round(100*Math.max(0,Number(p.attempts)-Number(p.wrong||0))/Number(p.attempts)):null;box.className='ef-level '+efTone(visualScore);box.title=p.best!=null?'Bestwert '+visualScore+' %':visualScore!=null?'Trainingsstatus (keine Note)':'Unbewertet';box.append(top,info);c.append(box);
@@ -117,6 +128,7 @@ function renderProgress(){
  row.insertCell().textContent=pp.reduce((a,p)=>a+Number(p.xp||0),0)+' XP';
  const c=row.insertCell();const assessed=(overview.results||[]).filter(r=>r.student===s.id&&r.best_score!=null).map(r=>({score:r.best_score,weight:Number((overview.lessons||[]).find(l=>l.id===r.lesson)?.weight||1)}));const kv=pp.find(p=>p.level==='2plus');if(kv?.best!=null)assessed.push({score:kv.best,weight:1});const w=assessed.reduce((a,v)=>a+v.weight,0);if(!w){const practice=(overview.gate_practice||[]).filter(g=>g.student===s.id&&g.best!=null);if(practice.length!==7){c.textContent='—';c.title='Noch nicht bewertbar';return}const p=Math.round(practice.reduce((a,g)=>a+g.best,0)/7);const thresholds=[95,90,85,80,75,70,65,60,55,50,45,40,33,27,20];const i=thresholds.findIndex(v=>p>=v);c.textContent=noteLabel(i<0?0:15-i)+' · '+p+' %*';c.className=efTone(p);c.title='Vorläufiger Übungswert';return}const score=Math.round(assessed.reduce((a,v)=>a+v.score*v.weight,0)/w);const thresholds=[95,90,85,80,75,70,65,60,55,50,45,40,33,27,20];const i=thresholds.findIndex(v=>score>=v);c.textContent=noteLabel(i<0?0:15-i)+' · '+score+' %';c.className=efTone(score);});
  wrap.append(t);root.append(wrap);
+ }finally{overview=original}
 }
 function renderResults(){
  renderProgress();

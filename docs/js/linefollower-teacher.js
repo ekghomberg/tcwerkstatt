@@ -42,10 +42,10 @@
   async function loadCourses() {
     courses = await TW.api('teacher/courses');
     const eligible = courses.filter(c => c.module === 'blackbox');
-    course = eligible.find(c => c.id === course?.id) || eligible[0] || null;
+    course = eligible.find(c => c.id === (course?.id||new URLSearchParams(location.search).get('course'))) || eligible[0] || null;
     TW.cloud.setCourse(course?.id || null);
     coursePicker();
-    if (course) await refresh();
+    if (course){await refresh();const id=new URLSearchParams(location.search).get('student');if(id&&rows.some(r=>r.id===id))showDetail(id);}
     else paintRows([]);
   }
 
@@ -65,15 +65,15 @@
     if (!rows.length) {
       const row = document.createElement('tr');
       const td = cell(row, 'Für diesen Kurs sind noch keine Schülerdaten eingegangen.');
-      td.colSpan = 5;
+      td.colSpan = 8;
       root.append(row);
       return;
     }
     for (const item of rows) {
       const row = document.createElement('tr');
-      cell(row, item.name);
-      const completed = Array.isArray(item.state.completed) ? item.state.completed.length : 0;
-      cell(row, completed + ' / 7 · Anwendung '+Object.values(item.state.applications||{}).filter(x=>x.passed).length+'/8');
+      const data=TW.lfOverview.cells(item,levels);
+      row.append(...data.cells);
+      data.cells[2].querySelectorAll('.tw-lf-segment').forEach((seg,i)=>{const p=data.m.parts[i],small=document.createElement('small');small.textContent=p.started?p.q+'/'+p.ap:'–';seg.append(small);});
       const review = item.state.readyForReview === true;
       const reviewCell = cell(row, '');
       const reviewPill = document.createElement('span');
@@ -96,7 +96,7 @@
     }
   }
 
-  function showDetail(id) {
+  function showDetail(id,scroll=true) {
     selected = id;
     const item = rows.find(row => row.id === id);
     if (!item) return;
@@ -166,7 +166,7 @@
     $('detailStatus').textContent = item.project_released
       ? 'Praxisbau freigegeben' + (item.released_at ? ' am ' + new Date(item.released_at).toLocaleString('de-DE') : '')
       : ready ? 'Der Lernpfad ist eingereicht. Du entscheidest über die Praxisfreigabe.' : 'Freigabe erst möglich, wenn alle Missionen und der Sicherheitscheck abgeschlossen sind.';
-    $('studentDetail').scrollIntoView({behavior:'smooth', block:'start'});
+    if(scroll)$('studentDetail').scrollIntoView({behavior:'smooth', block:'start'});
   }
 
   async function refresh() {
@@ -177,7 +177,7 @@
       const data = await TW.api('linefollower/list');
       paintRows(Array.isArray(data) ? data : []);
       $('teacherStatus').textContent = 'Live · zuletzt aktualisiert ' + new Date().toLocaleTimeString('de-DE');
-      if (selected) showDetail(selected);
+      if (selected) showDetail(selected,false);
     } catch (e) {
       $('teacherStatus').textContent = 'Lernstände konnten nicht geladen werden: ' + e.message;
     } finally {
@@ -243,6 +243,7 @@
       const response = await fetch('../module/linienfolger/levels.json', {cache:'no-cache'});
       if (!response.ok) throw new Error('Missionsdaten fehlen.');
       levels = (await response.json()).levels;
+      $('lfLegend').textContent=TW.lfOverview.legend;
       if (TW.cloud.configured && TW.cloud.hasSession()) {
         await TW.api('teacher/courses');
         setLogged(true);

@@ -7,7 +7,7 @@
   <title>Mission Linienfolger · TechnikWerkstatt EF</title>
   <link rel="stylesheet" href="../css/app.css">
   <link rel="stylesheet" href="../css/linienfolger.css?v=20261212-interaktiv">
-<link rel="stylesheet" href="../css/compact-header.css?v=20261212-1"><link rel="stylesheet" href="../css/ef-arena.css?v=8.0-2"></head>
+<link rel="stylesheet" href="../css/compact-header.css?v=20261212-1"><link rel="stylesheet" href="../css/ef-arena.css?v=8.0-3"></head>
 <body class="lf-page">
   <header class="lf-top tw-compact">
     <div class="wrap">
@@ -60,6 +60,7 @@
         <div id="syncStatus" class="lf-small" role="status">Lernstand wird geladen …</div>
       </section>
 
+      <section id="competencyStatus" class="lf-status-card" aria-live="polite" hidden></section>
       <div class="lf-main-grid">
         <aside class="lf-map" aria-label="Missionsübersicht">
           <h2>Deine Missionskarte</h2>
@@ -85,7 +86,7 @@
 
       <section id="projectCard" class="lf-project locked" aria-live="polite">
         <div class="lf-project-heading"><div class="lf-project-icon" aria-hidden="true">🔒</div><div><h2 id="projectTitle">Praktisches Projekt: noch gesperrt</h2><p id="projectText">Schließe alle Missionen und den Sicherheitscheck ab. Danach prüft deine Lehrkraft deinen Lernstand und gibt den Bau frei.</p></div></div>
-        <div id="competencyStatus"></div><div id="projectUnlocked" class="lf-hidden">
+        <div id="projectUnlocked" class="lf-hidden">
           <ul class="lf-project-checklist">
             <li>Arbeite mit dem ausgegebenen Aduis-Bausatz und dessen Schaltplan.</li>
             <li>Schalte die Stromversorgung vor jedem Umstecken aus.</li>
@@ -107,6 +108,6 @@
   <script src="../js/lf-visuals.js?v=20261212" defer></script>
   <script src="../js/lf-reason.js?v=8.0" defer></script>
   <script src="../js/lf-experiments.js?v=20261212-3" defer></script>
-  <script src="../js/ef-live.js?v=8.0-2" defer></script><script src="../js/ef-arena.js?v=8.0-2" defer></script><script src="../js/lf-overview.js?v=8.0" defer></script><script src="../js/ef-competency.js?v=8.0-2" defer></script><script src="../js/linefollower-student.js?v=8.0-live" defer></script>
+  <script src="../js/ef-live.js?v=8.0-2" defer></script><script src="../js/ef-arena.js?v=8.0-2" defer></script><script src="../js/lf-overview.js?v=8.0" defer></script><script src="../js/ef-competency.js?v=8.0-2" defer></script><script src="../js/linefollower-student.js?v=8.0-3" defer></script>
 </body>
 </html>

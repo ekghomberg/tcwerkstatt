@@ -51,6 +51,9 @@ case 'student/login':{if(!read())await sign('signup',{data:{}});const r=await rp
 case 'student/me':{const s=await auth();const r=await rest('tw_students?select=id,name,state,revision,lab_variant&id=eq.'+encodeURIComponent(s.user.id));if(r.length!==1)throw error('Keine aktive Schülersitzung.',401);return studentRow(r[0])}
 case 'student/save':return rpc('tw_save',{p_state:data.state,p_revision:data.revision});
 case 'student/logout':return logout();
+case 'teacher/inviteManage':if(role!=='teacher')throw error('Nur Lehrkräfte.',403);return rpc('tw_teacher_invites',{p_action:data.action,p_email:data.email||null,p_id:data.id||null});
+case 'teacher/inviteSignup':{if(role!=='teacher')throw error('Nur Lehrkräfte.',403);await request('/auth/v1/signup',{method:'POST',body:{email:data.email,password:data.password}});return true;}
+case 'teacher/inviteRedeem':{if(role!=='teacher')throw error('Nur Lehrkräfte.',403);await sign('token?grant_type=password',{email:data.email,password:data.password});try{await rpc('tw_teacher_invite_redeem',{p_token:data.token});await rpc('tw_my_courses');return true}catch(e){await logout().catch(()=>store(null));throw e}}
 case 'teacher/login':{await sign('token?grant_type=password',{email:data.email,password:data.password});try{await rpc('tw_my_courses')}catch(e){await logout().catch(()=>store(null));throw e}return {ok:true}}
 case 'teacher/courses':return rpc('tw_my_courses');
 case 'teacher/create':return rpc('tw_create_course_v70',{p_title:data.title,p_module:data.module||'blackbox'});

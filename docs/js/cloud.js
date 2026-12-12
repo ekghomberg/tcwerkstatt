@@ -65,6 +65,9 @@ case 'teacher/gradeSave':return rpc('tw_grade_save',{p_course:course,p_student:d
 case 'teacher/gradeWithdraw':return rpc('tw_grade_withdraw',{p_course:course,p_student:data.id,p_version:data.version});
 case 'student/grade':return rpc('tw_grade_my');
 case 'student/module':return rpc('tw_student_module');
+case 'arena/status':return rpc('tw_ef_arena',{p_action:'status',p_course:role==='teacher'?data?.course||course:null,p_data:{}});
+case 'arena/settings':if(role!=='teacher')throw error('Nur Lehrkräfte.',403);return rpc('tw_ef_arena',{p_action:'settings',p_course:data.course||course,p_data:{enabled:data.enabled,difficulty:data.difficulty,boss:data.boss}});
+case 'arena/submit':if(role!=='student')throw error('Nur Schüler.',403);return rpc('tw_ef_arena',{p_action:'submit',p_course:null,p_data:data});
 case 'linefollower/load':return rpc('tw_linefollower_get');
 case 'linefollower/save':return rpc('tw_linefollower_save',{p_state:data.state,p_revision:data.revision});
 case 'linefollower/list':if(role!=='teacher')throw error('Nur Lehrkräfte.',403);return rpc('tw_linefollower_list',{p_course:course});

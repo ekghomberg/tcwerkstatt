@@ -604,6 +604,7 @@
     }
   }
 
+  $('efArenaOpen').onclick=async()=>{if(!state||!studentSeed)return;await saveNow();TW.efArena.openStudent({id:studentSeed,active:activeLevel,levels});};
   $('gateRetry').onclick = () => location.reload();
   $('refreshRelease').onclick = refreshProject;
   $('levelPickerBack').onclick = async event => {

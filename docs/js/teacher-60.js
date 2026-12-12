@@ -29,6 +29,7 @@ async function refreshLF(requestEpoch){
  lfRows=Array.isArray(data)?data:[];renderLF();$('lfStatus').textContent='Linienfolger live · '+new Date().toLocaleTimeString('de-DE')+' · zuletzt gespeicherter Stand';
  }catch(e){if(requestEpoch===epoch)$('lfStatus').textContent='Linienfolger: '+e.message;}finally{lfBusy=false;}
 }
+$('efArenaTeacher').onclick=()=>{if(course?.module==='blackbox')TW.efArena.openTeacher(course.id);else msg('Bitte einen EF-Kurs auswählen.');};
 $('viewLF').onclick=()=>setView(true);$('viewEVA').onclick=()=>setView(false);$('lfSearch').oninput=renderLF;$('lfSort').onchange=renderLF;
 function deleteRowButton(item){const b=el('button','Löschen','danger tw-delete-row');b.type='button';b.setAttribute('aria-label',item.name+' löschen');b.onclick=async()=>{if(!course||!confirmLeave()||!confirm('„'+item.name+'“ ('+item.id.slice(0,6)+') endgültig aus diesem Kurs löschen? Lernstände und zugehörige Bewertungen können verloren gehen.'))return;const requestEpoch=epoch;b.disabled=true;try{await TW.api('teacher/delete',{id:item.id});if(epoch!==requestEpoch)return;epoch++;lfRows=lfRows.filter(x=>x.id!==item.id);rows=rows.filter(x=>x.id!==item.id);if(edit?.r.id===item.id){edit=null;$('detail').hidden=true;$('overview').hidden=false;}renderLF();render();msg('Schülerdatensatz gelöscht.');await refresh();}catch(e){if(epoch===requestEpoch)msg('Löschen fehlgeschlagen: '+e.message);}finally{b.disabled=false;}};return b;}
 function entry(r){return bundle.grades.find(g=>g.id===r.id)}

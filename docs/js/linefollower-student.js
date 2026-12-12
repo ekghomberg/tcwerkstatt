@@ -239,6 +239,7 @@
     thresholdInput.oninput = () => renderSensorDemo(demo);
   }
 
+  const missionGuides={"1":{"steps":["Lies ab, welcher Sensor hell oder dunkel erkennt.","Wähle die Eingabe, die Verarbeitung und den Fahrbefehl aus.","Erkläre die drei Schritte als Wirkungskette."],"reason":["Welche Information erfassen die Sensoren?","Wie verarbeitet die Steuerung diese Information?","Wie bewegt sich das Fahrzeug in deiner Situation?"],"starter":"Der Sensor erkennt … . Die Steuerung … . Deshalb fährt der Roboter … ."},"2":{"steps":["Experimentiere oben mit Spannung, Widerstand und Messgeräten.","Berechne den Strom für die angegebenen Werte. Der Rechner hilft dir.","Wähle die Anschlüsse beider Messgeräte."],"reason":["Notiere Formel, eingesetzte Werte und Ergebnis mit Einheit.","Warum muss der Strom durch das Amperemeter fließen?","Was misst das Voltmeter zwischen den Anschlüssen?"],"starter":"Ich berechne I = … . Das Amperemeter …, weil … . Das Voltmeter …, weil … ."},"3":{"steps":["Berechne die Spannung am Vorwiderstand.","Berechne den Mindestwiderstand. Rechne den maximalen Strom zuvor in Ampere um.","Wähle den kleinsten sicheren Lagerwiderstand und teste ihn."],"reason":["Wie entsteht die Spannung am Vorwiderstand?","Welche Formel und Stromstärke nutzt du?","Warum wäre ein kleinerer Widerstand ungeeignet?"],"starter":"Am Widerstand fallen … V ab. Für R rechne ich … . Ein kleinerer Widerstand …, weil … ."},"4":{"steps":["Berechne die Mittelwerte der drei Messungen für Schwarz und Weiß.","Ziehe den kleineren Mittelwert vom größeren ab. Gib den Abstand in Prozentpunkten ein.","Vergleiche ihn mit der Mindestgrenze und wähle den nächsten Versuch."],"reason":["Welche Mittelwerte und welchen Abstand hast du ermittelt?","Ist der Kontrast nach der Mindestgrenze ausreichend?","Welche Messbedingung kann das Ergebnis beeinflussen?"],"starter":"Die Mittelwerte sind … und … . Ihr Abstand beträgt … Prozentpunkte. Verglichen mit der Grenze … . Die Messung kann sich ändern, wenn … ."},"5":{"steps":["Lies den oberen Dunkelwert und unteren Hellwert ab.","Berechne die Mitte und stelle den Schwellenregler darauf ein.","Vergleiche den Testmesswert mit der Schwelle."],"reason":["Wo liegt die Schwelle im Verhältnis zu Schwarz und Weiß?","Welchen Vorteil hat der Abstand zu beiden Bereichen bei Messschwankungen?"],"starter":"Meine Schwelle liegt bei … %. Bei schwankenden Messwerten … ."},"6":{"steps":["Lies das Steuersignal ab und entscheide, ob der Motor läuft.","Teile Motorstrom durch maximalen Steuerstrom. Das Ergebnis ist ein Faktor ohne Einheit.","Wähle das Schutzbauteil und probiere das Schalten aus."],"reason":["Warum kann der Steuerausgang den Motor nicht direkt versorgen? Vergleiche die Stromstärken.","Was passiert beim Abschalten des Motors und wozu dient die Freilaufdiode?"],"starter":"Der Motor benötigt …, der Steuerausgang verträgt … . Deshalb … . Beim Abschalten … . Die Freilaufdiode … ."},"7":{"steps":["Wähle für jede Sensorkombination einen Fahrbefehl.","Teste eine Kurvensituation.","Erkläre, weshalb eine einmalige Messung nicht genügt."],"reason":["Beschreibe eine Kurve oder eine Abweichung von der Spur.","Wie verändert die Korrektur die Position?","Warum muss danach erneut gemessen werden?"],"starter":"Wenn die Spur …, erkennt der Sensor … . Der Roboter … . Danach muss er erneut messen, weil … ."},"8":{"steps":["Lies den Fehlerfall und wähle die erste gezielte Prüfung.","Entscheide, was vor dem Umstecken und nach der Korrektur zu tun ist.","Erkläre Wirkungskette, Sicherheitsmaßnahmen und Fehlerprüfung."],"reason":["Wie gelangen Informationen vom Sensor über die Steuerung zum Motor?","Welche zwei Sicherheitsmaßnahmen führst du vor dem Einschalten durch?","Wie prüfst du den konkreten Fehler und erkennst, dass er behoben ist?"],"starter":"Der Sensor …, die Steuerung …, der Motor … . Vor dem Einschalten … und … . Ich prüfe … . Danach kontrolliere ich … ."}};
   function renderApplication(level) {
     const task = TW.lineApplications.build(level.id, studentSeed);
     const key = String(level.id);
@@ -248,6 +249,11 @@
     section.className = 'lf-application';
     const el = (tag, text, cls) => {const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(cls)node.className=cls;return node;};
     section.append(el('div','ANWENDUNGSLABOR · Variante '+task.variant,'lf-level-label'),el('h3',task.title),el('p',task.caseText));
+    const guide=missionGuides[level.id];
+    const how=el('div',undefined,'lf-work-guide');
+    how.append(el('strong','Dein Arbeitsauftrag – so gehst du vor:'));
+    const steps=el('ol');for(const line of guide.steps)steps.append(el('li',line));how.append(steps);
+    section.append(how);
     const graphic=el('div',undefined,'lf-app-graphic');
     const v=task.visual;
     if(v.type==='robot'){
@@ -333,8 +339,13 @@
       };
       experiment.append(button,preview);section.append(experiment);
     }
+    const help=el('div',undefined,'lf-work-guide');
+    help.append(el('strong','Was gehört in deine Begründung?'));
+    const criteria=el('ul');for(const line of guide.reason)criteria.append(el('li',line));help.append(criteria,el('p','Formulierungshilfe: '+guide.starter,'lf-reason-starter'));
+    help.append(el('p','Nutze deine eigenen Messwerte und vollständige Sätze. Die Stichwortprüfung gibt dir Hinweise; sie ersetzt keine fachliche Bewertung.','lf-small'));
+    section.append(help);
     const reasonLabel=el('label',task.reason,'lf-app-field'),reason=el('textarea');
-    reason.className='formfield';reason.rows=3;reason.maxLength=level.id===8?1000:1200;reason.placeholder='Dein Rechenweg / deine Begründung in eigenen Worten …';reason.value=entry.reason||(level.id===8?state.reflection:'')||'';reason.disabled=entry.passed;reason.oninput=()=>{entry.reason=reason.value;state.applications[key]=entry;saveSoon();};reasonLabel.append(reason);section.append(reasonLabel);
+    reason.className='formfield';reason.rows=3;reason.maxLength=level.id===8?1000:1200;reason.placeholder='Beantworte die Leitfragen oben in eigenen Worten …';reason.value=entry.reason||(level.id===8?state.reflection:'')||'';reason.disabled=entry.passed;reason.oninput=()=>{entry.reason=reason.value;state.applications[key]=entry;saveSoon();};reasonLabel.append(reason);section.append(reasonLabel);
     const status=el('p',entry.passed?'✓ Anwendungsaufgabe bestanden · Begründung zur Lehrkraft gespeichert':oldComplete?'Dein früherer Missionsabschluss bleibt gültig. Du kannst diese neue Aufgabe zusätzlich bearbeiten.':entry.attempts?'Noch nicht bestanden. Prüfe deine Eingaben und Begründung.':'Alle Eingaben und eine fachlich nachvollziehbare Begründung sind erforderlich.','lf-app-status');
     status.setAttribute('role','status');
     const reasonFeedback=el('div',undefined,'lf-field-feedback');reasonFeedback.hidden=true;reasonLabel.append(reasonFeedback);
@@ -406,14 +417,15 @@
     prompt.textContent = level.mission;
     root.append(header);
     if(passed && level.id<8){const next=document.createElement('button');next.type='button';next.textContent='Nächste Mission →';next.onclick=()=>{activeLevel=level.id+1;state.activeLevel=activeLevel;render();saveSoon();missionTop();};root.append(next);}
-    if(level.id===2)root.append(TW.lfExtras.circuit());else root.append(TW.lfExtras.illustration(level.id));
-    root.append(theory, prompt);
-
-    if (level.id === 5) {
-      const demo = $('sensorDemoTemplate').content.firstElementChild.cloneNode(true);
-      root.append(demo);
-      renderSensorDemo(demo);
+    if(!passed){
+      const route=document.createElement('div');route.className='lf-work-guide lf-route';
+      const strong=document.createElement('strong');strong.textContent='So schließt du die Mission ab';route.append(strong);
+      const list=document.createElement('ol');
+      for(const line of ['Probiere das interaktive Experiment aus und beobachte die Wirkung.','Beantworte die vier Wissensfragen und prüfe sie (mindestens drei richtig).','Löse das Anwendungslabor und begründe deine Antwort.','Klicke auf „Mission abschließen“.']){const li=document.createElement('li');li.textContent=line;list.append(li);}
+      route.append(list);root.append(route);
     }
+    root.append(TW.lfExperiments.render(level.id));
+    root.append(theory,prompt);
 
     const quiz = document.createElement('div');
     quiz.className = 'lf-quiz';

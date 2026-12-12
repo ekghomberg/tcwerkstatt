@@ -145,6 +145,7 @@
         lab.append(details);
         const prompt=document.createElement('p');prompt.textContent=task.reason;lab.append(prompt);
         const reason=document.createElement('p');reason.className='lf-app-reason';reason.textContent=app?.reason||'Noch keine Begründung.';lab.append(reason);
+        if(app?.reason){const review=TW.lfReason.assess(task,app.reason);const hint=document.createElement('p');hint.className=review.ok?'lf-answer-ok':'lf-answer-wrong';hint.textContent='Automatische Stichwortprüfung (keine Note): '+(review.ok?'Erwartete Aspekte erkannt.':review.issues.join(' · '));lab.append(hint);}
         section.append(lab);
       }
       body.append(section);

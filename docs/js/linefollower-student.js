@@ -166,6 +166,7 @@
         state.activeLevel = level.id;
         render();
         saveSoon();
+        missionTop();
       };
       root.append(button);
     }
@@ -199,7 +200,8 @@
         delete state.scores[String(level.id)];
         const prior = $('resultBox');
         if (prior) prior.remove();
-        renderLesson();
+        options.querySelectorAll('button').forEach(b=>{b.setAttribute('aria-pressed',String(b===button));b.classList.remove('correct','incorrect')});
+        card.querySelector('.lf-field-feedback')?.remove();
         saveSoon();
       };
       options.append(button);
@@ -211,6 +213,7 @@
     const hintText = document.createElement('p');
     hintText.textContent = question.hint;
     hint.append(summary, hintText);
+    hint.open=Number.isInteger(state.scores[String(level.id)])&&saved!==question.correct;
     card.append(title, options, hint);
     if(Number.isInteger(state.scores[String(level.id)]) && Number.isInteger(saved)){
       const feedback=document.createElement('div');feedback.className='lf-field-feedback '+(saved===question.correct?'ok':'wrong');feedback.setAttribute('role','status');
@@ -265,7 +268,7 @@
     }else if(v.type==='drive'){
       graphic.append(el('strong','Sensor links + Sensor rechts → Fahrbefehl → erneute Messung'));
     }else{graphic.append(el('strong','Fehler beobachten → gezielt prüfen → sicher korrigieren → erneut testen'));}
-    section.append(graphic);
+    section.append(graphic,TW.lfExtras.calculator());
     const fields=el('div',undefined,'lf-app-fields');
     const controls=new Map(), fieldFeedback=new Map();
     const update=(field,value)=>{entry.values[field]=value;state.applications[key]=entry;saveSoon();};
@@ -332,23 +335,26 @@
     }
     const reasonLabel=el('label',task.reason,'lf-app-field'),reason=el('textarea');
     reason.className='formfield';reason.rows=3;reason.maxLength=level.id===8?1000:1200;reason.placeholder='Dein Rechenweg / deine Begründung in eigenen Worten …';reason.value=entry.reason||(level.id===8?state.reflection:'')||'';reason.disabled=entry.passed;reason.oninput=()=>{entry.reason=reason.value;state.applications[key]=entry;saveSoon();};reasonLabel.append(reason);section.append(reasonLabel);
-    const status=el('p',entry.passed?'✓ Anwendungsaufgabe bestanden · Begründung zur Lehrkraft gespeichert':oldComplete?'Dein früherer Missionsabschluss bleibt gültig. Du kannst diese neue Aufgabe zusätzlich bearbeiten.':entry.attempts?'Noch nicht bestanden. Prüfe deine Eingaben und Begründung.':'Pflichtaufgabe · Alle Eingaben und eine Begründung (mindestens 30 Zeichen) sind erforderlich.','lf-app-status');
+    const status=el('p',entry.passed?'✓ Anwendungsaufgabe bestanden · Begründung zur Lehrkraft gespeichert':oldComplete?'Dein früherer Missionsabschluss bleibt gültig. Du kannst diese neue Aufgabe zusätzlich bearbeiten.':entry.attempts?'Noch nicht bestanden. Prüfe deine Eingaben und Begründung.':'Alle Eingaben und eine fachlich nachvollziehbare Begründung sind erforderlich.','lf-app-status');
     status.setAttribute('role','status');
-    const reasonFeedback=el('p',undefined,'lf-field-feedback');reasonFeedback.hidden=true;reasonLabel.append(reasonFeedback);
+    const reasonFeedback=el('div',undefined,'lf-field-feedback');reasonFeedback.hidden=true;reasonLabel.append(reasonFeedback);
     const paintFeedback=()=>{
       let failures=0;
       for(const f of task.fields){
         const result=TW.lineApplications.explain(task,f,controls.get(f.key).value),msg=fieldFeedback.get(f.key),input=controls.get(f.key);
         if(!result.ok)failures++;
         msg.hidden=false;msg.className='lf-field-feedback '+(result.ok?'ok':'wrong');
-        msg.textContent=(result.ok?'✓ Richtig. ':'✗ '+(input.value?'Überprüfe deine Eingabe. ':'Noch nicht ausgefüllt. '))+result.why;
+        msg.textContent=(result.ok?'✓ Richtig. ':'✗ '+(input.value?'Deine Eingabe: '+TW.lineApplications.labelValue(f,input.value)+'. ':'Noch nicht ausgefüllt. ')+'💡 Hilfe: ')+result.why;
         input.setAttribute('aria-invalid',String(!result.ok));input.classList.toggle('lf-input-error',!result.ok);input.classList.toggle('lf-input-ok',result.ok);
       }
-      const missing=Math.max(0,30-reason.value.trim().length);
-      reasonFeedback.hidden=false;reasonFeedback.className='lf-field-feedback '+(missing?'wrong':'ok');
-      reasonFeedback.textContent=missing?'✗ Deine Begründung ist noch '+missing+' Zeichen zu kurz. Schreibe einen vollständigen Satz zum fachlichen Zusammenhang.':'✓ Begründung erfasst. Den Inhalt prüft deine Lehrkraft.';
-      reason.setAttribute('aria-invalid',String(!!missing));reason.classList.toggle('lf-input-error',!!missing);reason.classList.toggle('lf-input-ok',!missing);
-      return failures+(missing?1:0);
+      const review=TW.lfReason.assess(task,reason.value);
+      reasonFeedback.hidden=false;reasonFeedback.className='lf-field-feedback '+(review.ok?'ok':'wrong');reasonFeedback.replaceChildren();
+      reasonFeedback.append(el('strong',review.ok?'✓ Fachliche Aspekte erkannt – die Lehrkraft prüft den Inhalt.':'✗ Begründung überarbeiten'));
+      if(review.matched.length)reasonFeedback.append(el('p','Erkannte Aspekte: '+review.matched.join(' · ')));
+      for(const issue of review.issues)reasonFeedback.append(el('p','💡 '+issue));
+      if(entry.passed&&!review.ok)reasonFeedback.append(el('p','Dein bereits gespeicherter Abschluss bleibt erhalten.'));
+      reason.setAttribute('aria-invalid',String(!review.ok&&!entry.passed));reason.classList.toggle('lf-input-error',!review.ok&&!entry.passed);reason.classList.toggle('lf-input-ok',review.ok);
+      return failures+(review.ok?0:1);
     };
     if(entry.passed||entry.attempts)paintFeedback();
     const button=el('button',entry.passed?'Anwendung bestanden ✓':'Anwendung prüfen');button.type='button';button.disabled=entry.passed;
@@ -356,7 +362,7 @@
       if(conflict)return;
       for(const f of task.fields)entry.values[f.key]=TW.lineApplications.clean(f,controls.get(f.key).value);
       entry.reason=reason.value.trim();entry.attempts=Math.min(1000,entry.attempts+1);
-      entry.passed=TW.lineApplications.check(task,entry.values,entry.reason);
+      entry.passed=TW.lineApplications.check(task,entry.values,entry.reason)&&TW.lfReason.assess(task,entry.reason).ok;
       state.applications[key]=entry;
       const failures=paintFeedback();
       if(entry.passed){
@@ -366,6 +372,8 @@
     };
     section.append(button,status);return section;
   }
+
+  function missionTop(){window.scrollTo({top:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});}
 
   function renderLesson() {
     const root = $('lessonContent');
@@ -396,7 +404,10 @@
     const prompt = document.createElement('p');
     prompt.className = 'lf-mission-prompt';
     prompt.textContent = level.mission;
-    root.append(header, theory, prompt);
+    root.append(header);
+    if(passed && level.id<8){const next=document.createElement('button');next.type='button';next.textContent='Nächste Mission →';next.onclick=()=>{activeLevel=level.id+1;state.activeLevel=activeLevel;render();saveSoon();missionTop();};root.append(next);}
+    if(level.id===2)root.append(TW.lfExtras.circuit());else root.append(TW.lfExtras.illustration(level.id));
+    root.append(theory, prompt);
 
     if (level.id === 5) {
       const demo = $('sensorDemoTemplate').content.firstElementChild.cloneNode(true);
@@ -439,6 +450,7 @@
         state.activeLevel = activeLevel;
         render();
         saveSoon();
+        missionTop();
       };
       actions.append(next);
     }
@@ -491,7 +503,7 @@
     saveSoon();
     render();
     await saveNow();
-    const result=$('resultBox');if(result)result.scrollIntoView({behavior:'smooth',block:'center'});
+    if(state.completed.includes(level.id)||(level.id===8&&state.readyForReview))missionTop();
   }
 
   function showMessage(message) {

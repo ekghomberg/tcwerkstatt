@@ -37,6 +37,7 @@ function metrics(item,levels){
  const pct=max?Math.min(100,(points+bonusApplied)/max*100):null;
  return {current:any?current:null,done,qTotal,aTotal,parts,bonus,bonusApplied,pct,np:pct===null?null:thresholds.filter(t=>pct+1e-8>=t).length,points,max};
 }
+const sRetake=(item,id)=>item.state?.retakes?.[id];
 function cells(item,levels){
  const m=metrics(item,levels),name=E('td',item.name,'tw-lf-name');
  const active=E('td',m.done===8?'Abgeschlossen':m.current===null?'Noch nicht begonnen':'M'+m.current,'tw-lf-active');
@@ -45,7 +46,7 @@ function cells(item,levels){
  for(const p of m.parts){
   const pct=p.p===null?null:p.p/20*100,band=quality(pct);
   const seg=E('button',String(p.id)+(p.finished?' ✓':''), 'tw-lf-segment quality-'+band.key+(!p.finished&&p.started?' unfinished':'')+(m.current===p.id&&m.done!==8?' current':''));
-  seg.type='button';seg.onclick=()=>openMission(item,levels,p.id,seg);seg.dataset.mission=String(p.id);seg.title='Mission '+p.id+' · '+p.title+' · '+band.label+(pct===null?'':' · '+gradeLabel(pct)+' ('+Math.round(pct)+' %)')+' · '+(p.finished?'Abgeschlossen':p.started?'In Bearbeitung':'Nicht begonnen')+' · Wissen '+p.q+' / Anwendung '+p.ap+' Versuche';seg.setAttribute('aria-label',seg.title);seg.append(E('small',p.started?'W'+p.q+' · A'+p.ap:'–'));grid.append(seg);
+  seg.type='button';seg.onclick=()=>openMission(item,levels,p.id,seg);seg.dataset.mission=String(p.id);seg.title='Mission '+p.id+' · '+p.title+' · '+band.label+(pct===null?'':' · '+gradeLabel(pct)+' ('+Math.round(pct)+' %)')+' · '+(p.finished?'Abgeschlossen':p.started?'In Bearbeitung':'Nicht begonnen')+' · Wissen '+p.q+' / Anwendung '+p.ap+' Versuche';seg.setAttribute('aria-label',seg.title);seg.append(E('small',p.started?'W'+p.q+' · A'+p.ap:'–'));if(sRetake(item,p.id)?.draft){seg.classList.add('tw-retake-active');seg.title+=' · Wiederholung läuft';}grid.append(seg);
  }path.append(grid,E('small',m.done+'/8 abgeschlossen','tw-lf-progress'));
  const attempts=E('td',String(m.qTotal+m.aTotal),'tw-lf-attempts');attempts.append(E('small','W '+m.qTotal+' · A '+m.aTotal));
  const grade=E('td',gradeLabel(m.pct),'tw-lf-grade');if(m.pct!==null)grade.append(E('small',Math.round(m.pct)+' % · '+m.max/20+' M.'));
@@ -76,7 +77,16 @@ function openMission(item,levels,id,trigger){
  const reason=E('section');reason.append(E('h3','Begründung'),E('p',task.reason),E('p',a?.reason||'Noch keine Begründung gespeichert.','tw-mission-text'));
  if(a?.reason){const r=TW.lfReason.assess(task,a.reason);reason.append(E('p',r.ok?'Stichwortprüfung: erwartete Aspekte erkannt.':'Stichwortprüfung: '+r.issues.join(' · ')));if(r.cautions?.length)reason.append(E('p','Mögliche fachliche Widersprüche (manuell prüfen): '+r.cautions.join(' · ')));if(item.courseId&&TW.efCompetency)reason.append(TW.efCompetency.reviewControl(item,id,a.reason,item.courseId,null));}
  if(id===8&&s.reflection&&s.reflection!==a?.reason)reason.append(E('h3','Zusätzlicher Sicherheitscheck'),E('p',s.reflection,'tw-mission-text'));d.append(reason);
- d.append(E('p','Angezeigt wird der zuletzt gespeicherte Stand beim Öffnen, nicht der vollständige Verlauf früherer Antworten oder ungespeicherte Experimente.','small'));
+ const ret=sRetake(item,id);
+ if(ret){const section=E('section');section.append(E('h3','Wiederholungen · '+ret.count+' Neustarts'));
+ for(const [key,label] of [['draft','Laufende Wiederholung'],['last','Letzte abgeschlossene Wiederholung'],['previous','Vorherige gewertete Fassung']]){
+ const attempt=ret[key];if(!attempt)continue;const det=E('details');det.append(E('summary',label));const p=metrics({...item,state:attempt,competency:null,feedback:null},levels).parts.find(x=>x.id===id);det.append(E('p','Wissen: '+p.q+' · Anwendung: '+p.ap+' · '+(p.p===null?'noch unbewertet':gradeLabel(p.p/20*100)+' · '+p.p.toFixed(2)+'/20 P.')));
+ for(const [i,q] of l.questions.entries()){const v=attempt.answers?.['l'+id+'q'+(i+1)];det.append(E('p',q.q+' — '+(Number.isInteger(v)?q.choices[v]:'offen')))}
+ for(const field of task.fields){const value=attempt.applications?.[id]?.values?.[field.key];det.append(E('p',field.label+' — '+(value===undefined?'offen':TW.lineApplications.labelValue(field,value))))}
+ det.append(E('p',attempt.applications?.[id]?.reason||'Keine Begründung','tw-mission-text'));section.append(det)}
+ d.append(section);}
+ if(item.courseId&&TW.efMissionAccess){const b=E('button','Mission '+id+' vorzeitig freischalten','secondary');b.type='button';b.onclick=()=>TW.efMissionAccess.grant(item,id,b);d.append(b);}
+ d.append(E('p','Angezeigt werden die gewertete Fassung sowie die zuletzt gespeicherte Wiederholung. Nicht jeder einzelne frühere Prüfversuch wird gespeichert.','small'));
  d.addEventListener('close',()=>{if(activeDialog===d)activeDialog=null;d.remove();if(trigger?.isConnected)trigger.focus();},{once:true});
  document.body.append(d);activeDialog=d;d.showModal();
 }

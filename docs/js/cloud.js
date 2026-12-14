@@ -47,7 +47,7 @@ async function wpAI(body){if(role!=='teacher')throw error('Nur Lehrkräfte.',403
 TW.cloud={wpAI,configured,rememberDevice,resumeSession:async()=>{await auth();return true},hasSession:()=>!!read(),participantKey:()=>{const id=read()?.user?.id;return typeof id==='string'?id:''},forgetLocal:()=>store(null),setCourse:id=>course=id,metrics,questions};
 TW.api=async(path,data)=>{switch(path){
 case 'status':return {live:configured};
-case 'student/login':{if(!read())await sign('signup',{data:{}});const r=await rpc('tw_join_v53',{p_name:data.name,p_code:data.code});if(!r)throw error('Kurscode ungültig, Kurs geschlossen oder zu viele Versuche.',403);void rememberDevice();return studentRow(r)}
+case 'student/login':{if(!read())await sign('signup',{data:{}});const r=data.recovery?await rpc('tw_ef_recover',{p_name:data.name,p_code:data.code,p_token:data.recovery}):await rpc('tw_join_v53',{p_name:data.name,p_code:data.code});if(!r)throw error(data.recovery?'Wiederherstellung fehlgeschlagen: Prüfe Name, aktuellen Kurscode und Gültigkeit des persönlichen Links.':'Kurscode ungültig, Kurs geschlossen oder zu viele Versuche.',403);void rememberDevice();return studentRow(r)}
 case 'student/me':{const s=await auth();const r=await rest('tw_students?select=id,name,state,revision,lab_variant&id=eq.'+encodeURIComponent(s.user.id));if(r.length!==1)throw error('Keine aktive Schülersitzung.',401);return studentRow(r[0])}
 case 'student/save':return rpc('tw_save',{p_state:data.state,p_revision:data.revision});
 case 'student/logout':return logout();
@@ -70,6 +70,7 @@ case 'student/grade':return rpc('tw_grade_my');
 case 'student/module':return rpc('tw_student_module');
 case 'arena/duel':if(role!=='student')throw error('Nur Schüler.',403);return rpc('tw_ef_arena_duel',{p_action:data.action,p_mission:data.mission||1,p_answers:data.answers||[]});
 case 'feedback/list':case 'feedback/status':case 'feedback/submit':case 'feedback/review':return rpc('tw_ef_feedback',{p_action:path.split('/')[1],p_course:role==='teacher'?data?.course||course:null,p_student:data?.id||null,p_data:data?.payload||{}});
+case 'student/recoveryIssue':if(role!=='teacher')throw error('Nur Lehrkräfte.',403);return rpc('tw_ef_recovery_issue',{p_course:data.course||course,p_student:data.id});
 case 'missionAccess/status':case 'missionAccess/configure':case 'missionAccess/unlock':case 'missionAccess/grant':return rpc('tw_ef_unlock',{p_action:path.split('/')[1],p_course:role==='teacher'?data?.course||course:null,p_student:data?.id||null,p_mission:data?.mission||null,p_password:data?.password||null});
 case 'competency/list':return rpc('tw_ef_competency',{p_action:'list',p_course:data?.course||course});
 case 'competency/status':return rpc('tw_ef_competency',{p_action:'status',p_course:role==='teacher'?data?.course||course:null,p_student:data?.id||null});

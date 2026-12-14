@@ -17,7 +17,7 @@ function metrics(item,levels){
   const assessed=q>0||ap>0||finished;
   let p=null;
   if(assessed){
-   const task=TW.lineApplications.build(id,item.id);
+   const task=TW.lineApplications.build(id,item.seed||item.id);
    const correct=l.questions.filter((question,i)=>s.answers?.['l'+id+'q'+(i+1)]===question.correct).length;
    const ac=task.fields.filter(f=>TW.lineApplications.clean(f,a?.values?.[f.key])===task.expected[f.key]).length;
    const reason=String(a?.reason||(id===8?s.reflection:'')||'').trim();
@@ -58,7 +58,7 @@ function closeMission(){if(activeDialog){activeDialog.close();}}
 function openMission(item,levels,id,trigger){
  closeMission();
  const l=levels.find(x=>x.id===id);if(!l)return;
- const s=item.state||{},a=s.applications?.[id],m=metrics(item,levels).parts.find(p=>p.id===id),task=TW.lineApplications.build(id,item.id);
+ const s=item.state||{},a=s.applications?.[id],m=metrics(item,levels).parts.find(p=>p.id===id),task=TW.lineApplications.build(id,item.seed||item.id);
  const d=E('dialog',undefined,'tw-mission-dialog'),head=E('div',undefined,'tw-mission-head'),title=E('h2',item.name+' · Mission '+id+' – '+l.title),close=E('button','Schließen','secondary');
  close.type='button';close.onclick=()=>d.close();head.append(title,close);d.append(head);
  d.append(E('p',(m.finished?'Abgeschlossen':m.started?'Begonnen':'Noch nicht begonnen')+' · Wissenscheck: '+m.q+' Versuche · Anwendung: '+m.ap+' Versuche · Notenvorschlag: '+gradeLabel(m.p===null?null:m.p/20*100)+(m.p===null?'':' · '+quality(m.p/20*100).label+' · '+Math.round(m.p/20*100)+' % · '+Number(m.p.toFixed(2)).toLocaleString('de-DE')+'/20 P.')+(!m.finished&&m.p!==null?' (laufender Stand)':''),'tw-mission-summary'));

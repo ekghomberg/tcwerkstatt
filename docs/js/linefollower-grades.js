@@ -22,7 +22,7 @@
    const now=missionState(state,m),before=missionState(base,m);
    const changed=record.retrospective?now.answers.some(a=>a!==null)||now.attempts>0||!!now.app||!!now.completed:JSON.stringify(now)!==JSON.stringify(before);
    const excluded=!record.retrospective&&before.completed&&!changed;
-   const level=levels.find(l=>l.id===m),task=TW.lineApplications.build(m,item.id);
+   const level=levels.find(l=>l.id===m),task=TW.lineApplications.build(m,item.seed||item.id);
    const qCorrect=level.questions.filter((q,i)=>now.answers[i]===q.correct).length;
    const appCorrect=task.fields.filter(f=>TW.lineApplications.clean(f,now.app?.values?.[f.key])===task.expected[f.key]).length;
    const qAttempts=Math.max(0,now.attempts-(record.retrospective?0:before.attempts));

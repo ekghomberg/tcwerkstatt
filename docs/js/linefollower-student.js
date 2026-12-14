@@ -500,7 +500,7 @@
     const resetRow=document.createElement('div');resetRow.className='lf-retake-row';resetRow.append(reset);
     if(redo){const note=document.createElement('span');note.textContent='Wiederholung '+retakeFor(level.id).count+' · bisherige Wertung bleibt bis zum Abschluss erhalten';resetRow.append(note);const cancel=document.createElement('button');cancel.type='button';cancel.className='secondary';cancel.textContent='Abbrechen';cancel.onclick=()=>{if(confirm('Laufende Wiederholung verwerfen?')){delete retakeFor(level.id).draft;render();saveSoon()}};resetRow.append(cancel);}
     root.append(resetRow);
-    if(passed && level.id<8){const next=document.createElement('button');next.type='button';next.textContent='Nächste Mission →';next.onclick=()=>{activeLevel=level.id+1;state.activeLevel=activeLevel;render();saveSoon();missionTop();};root.append(next);}
+    if(passed && level.id<8){const next=document.createElement('button');next.type='button';next.textContent='Nächste Mission →';next.onclick=()=>{if(!levelIsOpen(level.id+1)){void unlockMission(level.id+1);return;}activeLevel=level.id+1;state.activeLevel=activeLevel;render();saveSoon();missionTop();};root.append(next);}
     if(!passed){
       const route=document.createElement('div');route.className='lf-work-guide lf-route';
       const strong=document.createElement('strong');strong.textContent='So schließt du die Mission ab';route.append(strong);
@@ -542,6 +542,7 @@
       next.className = 'secondary';
       next.textContent = 'Nächste Mission';
       next.onclick = () => {
+        if(!levelIsOpen(level.id+1)){void unlockMission(level.id+1);return;}
         activeLevel = Math.min(8, level.id + 1);
         state.activeLevel = activeLevel;
         render();
@@ -671,6 +672,7 @@
       levels = data.levels;
       if (!Array.isArray(levels) || levels.length !== 8) throw new Error('Der Lernpfad ist unvollständig.');
       const progress = await TW.api('linefollower/load');
+      studentSeed=String(progress.seed||studentSeed);
       try{competency=(await TW.api('competency/status')).antestat}catch{}
       state = normalizeState(progress.state);
       try{unlockedMissions=(await TW.api('missionAccess/status')).missions||[]}catch{}

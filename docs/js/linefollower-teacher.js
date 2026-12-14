@@ -108,6 +108,7 @@
       (item.updated_at ? ' · zuletzt gespeichert ' + new Date(item.updated_at).toLocaleString('de-DE') : '');
     const body = $('detailBody');
     body.replaceChildren();
+    const recovery=document.createElement('button');recovery.type='button';recovery.className='secondary';recovery.textContent='Zugang wiederherstellen';recovery.onclick=()=>TW.efMissionAccess.recover(item);body.append(recovery);
     for (const level of levels) {
       const section = document.createElement('section');
       section.className = 'lf-answer-review';
@@ -129,7 +130,7 @@
       });
       section.append(list);
       if (TW.lineApplications) {
-        const task=TW.lineApplications.build(level.id,item.id);
+        const task=TW.lineApplications.build(level.id,item.seed||item.id);
         const app=item.state.applications?.[String(level.id)];
         const lab=document.createElement('div');lab.className='lf-application lf-application-review';
         const title=document.createElement('h4');title.textContent='Anwendung · '+task.title+' · Variante '+task.variant;lab.append(title);

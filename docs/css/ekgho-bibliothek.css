@@ -1,0 +1,11 @@
+/* EKGHo brand: original green/yellow crest, restrained accents */
+:root{--ink:#202a24;--green:#006b3c;--yellow:#f6d63b;--bg:#f6f7f1;--line:#d6dfd3;--muted:#52645a}
+body header.top.tw-compact{border-bottom:2px solid #f6d63b;background:#fff}
+.ekg-brand-logo{width:27px;height:33px;object-fit:contain;display:block;flex:0 0 27px}
+body a.tw-teacher-link{background:#006b3c;border-color:#006b3c}
+.home-card,.lib-card{border-color:#d6dfd3}
+.home-card:hover,.lib-card:hover,.lib-card:focus-visible{border-color:#006b3c;outline-color:#006b3c}
+.home-card .cta{background:#006b3c;color:white}
+.lib .eyebrow,.lib-card .cta,.lib-tag{color:#006b3c}
+.lib-icon{background:#fff4b8;color:#005b33;border:1px solid #e8cf58}
+.home-card[href="bibliothek/index.html"]{border-top:3px solid #f6d63b}

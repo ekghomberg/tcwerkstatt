@@ -1,9 +1,10 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="de" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>KV-Diagramm Simulator</title>
+<script>try{if(localStorage.getItem("tcwerkstatt-kv-theme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}</script>
 <style>
 /* VOICE everyday learning tool, clear and exact like a good school worksheet; the game adds a scoreboard pulse
    IDEA a KV diagram drawn on squared notebook paper, groups circled with highlighters
@@ -11,7 +12,7 @@
    COLOUR white paper, fountain-pen blue ink, eight highlighter colours for the blocks, red for the clock
    TYPE Schibsted Grotesk for text and titles, IBM Plex Mono for bits, indices and the clock
    LAYOUT input panel left, result right, equations under the diagram; game: HUD strip, KV left, task right; phone stacks */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10131c);--ink:light-dark(#141a2e,#e9ecf5);--blue:light-dark(#2140b0,#93a9ff);--mut:light-dark(#69708a,#9aa1b8);--line:light-dark(#d7dceb,#2c3346);--grid:light-dark(#e6ebf7,#1a2031);--card:light-dark(#ffffff,#151a26);--soft:light-dark(#eef2fc,#1c2335);--hl:light-dark(#fff3b0,#3a3720);--ok:light-dark(#1f8a3c,#5fd384);--a1:light-dark(#17702a,#3fcf5a);--a0:light-dark(#4cc95a,#a6f0ad);--b1:light-dark(#141a2e,#e9ecf5);--b0:light-dark(#a3a8b8,#6c7389);--c1:light-dark(#1b3fd6,#7d97ff);--c0:light-dark(#2fa0e6,#9fd6ff);--d1:light-dark(#dc2424,#ff6b6b);--d0:light-dark(#efa30e,#ffd27a);--bad:light-dark(#d62f2f,#ff7b7b)}
+:root{color-scheme:light;--bg:light-dark(#ffffff,#10131c);--ink:light-dark(#141a2e,#e9ecf5);--blue:light-dark(#2140b0,#93a9ff);--mut:light-dark(#69708a,#9aa1b8);--line:light-dark(#d7dceb,#2c3346);--grid:light-dark(#e6ebf7,#1a2031);--card:light-dark(#ffffff,#151a26);--soft:light-dark(#eef2fc,#1c2335);--hl:light-dark(#fff3b0,#3a3720);--ok:light-dark(#1f8a3c,#5fd384);--a1:light-dark(#17702a,#3fcf5a);--a0:light-dark(#4cc95a,#a6f0ad);--b1:light-dark(#141a2e,#e9ecf5);--b0:light-dark(#a3a8b8,#6c7389);--c1:light-dark(#1b3fd6,#7d97ff);--c0:light-dark(#2fa0e6,#9fd6ff);--d1:light-dark(#dc2424,#ff6b6b);--d0:light-dark(#efa30e,#ffd27a);--bad:light-dark(#d62f2f,#ff7b7b)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
@@ -159,13 +160,14 @@ tr.hl td{background:var(--hl)}
 @media(max-width:600px){table{font-size:13px}th,td{padding:4px 4px}.blocks li{grid-template-columns:14px minmax(0,1fr)}.blocks .bd{grid-column:2}.hud .v{font-size:18px}}
 @media(prefers-reduced-motion:reduce){.gp rect,.hud .tb{transition:none}.pop{animation:none;opacity:0}.hud.late .clock{animation:none}}
 .library-back{display:inline-block;margin:0 0 8px;color:var(--blue);font-size:14px;font-weight:600;text-decoration:none}.library-back:hover{text-decoration:underline}
+.head-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.theme-toggle{white-space:nowrap;min-height:42px;font:600 14px/1.2 system-ui,sans-serif}.theme-toggle[aria-pressed=true]{border-color:var(--blue)}
 </style>
 </head>
 <body data-mode="1">
 <header class="band top">
 <div class="wrap">
 <a class="library-back" href="index.html">← Interaktive Bibliothek · Klasse 12</a>
-<div class="head"><h1>KV-Diagramm</h1><nav class="tabs" id="tabs"><button data-tab="sim">Simulation</button><button data-tab="spiel">Übungsspiel</button></nav></div>
+<div class="head"><h1>KV-Diagramm</h1><div class="head-actions"><nav class="tabs" id="tabs"><button data-tab="sim">Simulation</button><button data-tab="spiel">Übungsspiel</button></nav><button type="button" class="btn theme-toggle" id="theme-toggle" aria-pressed="false" aria-label="Dunkelmodus umschalten">☾ Dunkel</button></div></div>
 <p class="lead" id="lead">Funktionstabelle und Karnaugh-Veitch-Diagramm im Wechsel: Werte eintragen, die Blöcke entstehen sofort, die Kurzform wird in derselben Farbe abgelesen.</p>
 <div id="simctl">
 <div class="bar">
@@ -569,6 +571,9 @@ document.addEventListener('mouseover',e=>{
   const g=t.closest('#sim [data-g]')?.dataset.g??null;
   if(g!==hg){document.querySelectorAll('.on').forEach(x=>x.classList.remove('on'));hg=g;if(g!==null)document.querySelectorAll(`#sim [data-g="${g}"]`).forEach(x=>x.classList.add('on'))}
 });
+const themeButton=$('theme-toggle');
+function syncTheme(){const dark=document.documentElement.dataset.theme==='dark';themeButton.textContent=dark?'☀ Hell':'☾ Dunkel';themeButton.setAttribute('aria-pressed',String(dark));themeButton.title=dark?'Zum Hellmodus wechseln':'Zum Dunkelmodus wechseln';}
+themeButton.addEventListener('click',()=>{const theme=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=theme;try{localStorage.setItem('tcwerkstatt-kv-theme',theme)}catch(e){}syncTheme()});syncTheme();
 renderLevels();render();tab(location.hash==='#spiel'?'spiel':'sim');
 }
 </script>

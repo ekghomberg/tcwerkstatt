@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KV-Diagramm Simulator</title>
+<style>
+/* VOICE everyday learning tool, clear and exact like a good school worksheet; the game adds a scoreboard pulse
+   IDEA a KV diagram drawn on squared notebook paper, groups circled with highlighters
+   PICTURE the live KV diagram itself, large, with gray-code headers, variable bars and wrap-around blocks
+   COLOUR white paper, fountain-pen blue ink, eight highlighter colours for the blocks, red for the clock
+   TYPE Schibsted Grotesk for text and titles, IBM Plex Mono for bits, indices and the clock
+   LAYOUT input panel left, result right, equations under the diagram; game: HUD strip, KV left, task right; phone stacks */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10131c);--ink:light-dark(#141a2e,#e9ecf5);--blue:light-dark(#2140b0,#93a9ff);--mut:light-dark(#69708a,#9aa1b8);--line:light-dark(#d7dceb,#2c3346);--grid:light-dark(#e6ebf7,#1a2031);--card:light-dark(#ffffff,#151a26);--soft:light-dark(#eef2fc,#1c2335);--hl:light-dark(#fff3b0,#3a3720);--ok:light-dark(#1f8a3c,#5fd384);--a1:light-dark(#17702a,#3fcf5a);--a0:light-dark(#4cc95a,#a6f0ad);--b1:light-dark(#141a2e,#e9ecf5);--b0:light-dark(#a3a8b8,#6c7389);--c1:light-dark(#1b3fd6,#7d97ff);--c0:light-dark(#2fa0e6,#9fd6ff);--d1:light-dark(#dc2424,#ff6b6b);--d0:light-dark(#efa30e,#ffd27a);--bad:light-dark(#d62f2f,#ff7b7b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+[hidden]{display:none!important}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.top{background-color:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:20px 20px;border-bottom:2px solid var(--blue);padding-bottom:18px}
+.wrap{max-width:1240px;margin:0 auto}
+.head{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between;margin-bottom:6px}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:800;color:var(--blue)}
+.lead{margin:0 0 18px;max-width:62ch}
+.tabs{display:inline-flex;gap:4px;background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:4px}
+.tabs button{border:0;background:none;color:var(--ink);font:600 15px/1 inherit;padding:0 16px;min-height:40px;border-radius:9px;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--blue);color:var(--bg)}
+.bar{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:flex-end}
+.ctl{display:flex;flex-direction:column;gap:4px}
+.ctl>span{font-size:13px;color:var(--mut);font-weight:500}
+.seg{display:inline-flex;border:1.5px solid var(--blue);border-radius:10px;overflow:hidden;background:var(--card)}
+.seg button{border:0;background:none;color:var(--blue);font:600 15px/1 inherit;padding:0 14px;min-height:42px;cursor:pointer}
+.seg button+button{border-left:1.5px solid var(--blue)}
+.seg button[aria-pressed=true]{background:var(--blue);color:var(--bg)}
+.btn{border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:500 15px/1 inherit;padding:0 14px;min-height:42px;border-radius:10px;cursor:pointer}
+.btn:hover{border-color:var(--blue)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:var(--bg);font-weight:700}
+button:focus-visible,select:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:3px solid color-mix(in srgb,var(--blue) 55%,transparent);outline-offset:2px}
+.opts{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:14px;align-items:center}
+.opts label{display:inline-flex;gap:7px;align-items:center;font-size:15px;min-height:36px;cursor:pointer;white-space:nowrap}
+.opts input{width:18px;height:18px;accent-color:var(--blue)}
+select{font:15px inherit;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:8px;min-height:36px;padding:0 8px}
+.main{display:grid;gap:22px;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);grid-template-areas:"tt kv" "tt eq";align-items:start}
+body[data-mode="2"] .main{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-areas:"kv tt" "eq tt"}
+.p-tt{grid-area:tt}.p-kv{grid-area:kv}.p-eq{grid-area:eq}
+.panel{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:16px 18px}
+.panel.in{border-color:var(--blue);box-shadow:0 0 0 3px color-mix(in srgb,var(--blue) 14%,transparent)}
+.ph{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;margin-bottom:10px}
+.ph h2{font-size:20px;margin:0;letter-spacing:-.01em}
+.tag{font-size:13px;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--soft);color:var(--mut)}
+.in .tag{background:var(--blue);color:var(--bg)}
+.hint{font-size:14px;color:var(--mut);width:100%}
+.kvb svg{width:100%;max-width:540px;height:auto;display:block;margin:0 auto;font-family:"IBM Plex Mono",monospace;user-select:none}
+.kvb text{fill:var(--ink)}
+.kvb .code{fill:var(--mut);font-size:14px}
+.kvb .vn{font:700 18px "Schibsted Grotesk",sans-serif}
+.kvb .mt{font:500 14px "IBM Plex Mono",monospace}
+.kvb .vb{stroke:var(--blue);stroke-width:2.5;fill:none}
+.kvb .cell{fill:var(--card);stroke:var(--ink);stroke-width:1.2}
+.kvb .frame{fill:none;stroke:var(--ink);stroke-width:2.4}
+.kvb .v1{font-size:24px;font-weight:600}
+.kvb .v0{font-size:24px;fill:var(--mut)}
+.kvb .vx{font-size:24px;fill:var(--blue);font-style:italic}
+.kvb .ix{font-size:12px;fill:var(--mut)}
+.kvb text.mt{fill:var(--ink)}
+.kvb .edit{cursor:pointer}
+.kvb .edit:hover .cell{fill:var(--soft)}
+.kvb .hl .cell{fill:var(--hl)}
+.kvb .sel .cell{fill:color-mix(in srgb,var(--blue) 24%,var(--card));stroke:var(--blue);stroke-width:2.5}
+.kvb .bad .cell{fill:color-mix(in srgb,var(--bad) 26%,var(--card))}
+.gp rect{fill-opacity:.16;stroke-width:3.2;transition:fill-opacity .15s,stroke-width .15s}
+.gp.on rect{fill-opacity:.34;stroke-width:5}
+.gp{pointer-events:none}
+.ttw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:4px 8px;text-align:center;border-bottom:1px solid var(--line)}
+th{font-size:14px;font-weight:700;color:var(--blue);border-bottom:2px solid var(--ink)}
+td{font:15px "IBM Plex Mono",monospace}
+td.ix{color:var(--mut);font-size:13px}
+th.f,td.f{border-left:2px solid var(--ink)}
+tr.hl td{background:var(--hl)}
+.fb{font:600 16px "IBM Plex Mono",monospace;min-width:40px;min-height:30px;border-radius:7px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.fb:hover{border-color:var(--blue)}
+.fv{font-weight:600}
+.z{color:var(--mut);font-weight:400}
+.x{color:var(--blue);font-style:italic}
+.dots{display:flex;gap:3px;justify-content:center;flex-wrap:wrap}
+.dot{width:11px;height:11px;border-radius:50%}
+.eqs h3{font-size:15px;margin:14px 0 4px;color:var(--mut);font-weight:600}
+.eqs h3:first-child{margin-top:0}
+.f{font-size:17px;line-height:1.9;margin:0;overflow-wrap:anywhere}
+.f.big{font-size:clamp(20px,2.6vw,26px);line-height:1.7;font-weight:600}
+.ov{display:inline-block;border-top:1.6px solid currentColor;line-height:1.05;padding-top:1px;margin:0 .05em}
+.t{display:inline-block;border-radius:6px;padding:0 4px;white-space:nowrap;cursor:default}
+.t.on{background:var(--soft);outline:2px solid currentColor}
+.op{color:var(--mut);margin:0 .25em}
+.sm{font:14px "IBM Plex Mono",monospace;color:var(--mut);margin:4px 0 0;overflow-wrap:anywhere}
+.blocks{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
+.blocks li{display:grid;grid-template-columns:14px max-content minmax(0,1fr);gap:4px 12px;align-items:center;padding:7px 10px;border-radius:9px;background:var(--soft);font-size:15px}
+.blocks .sw{width:14px;height:14px;border-radius:4px}
+.blocks .bt{font-weight:600;font-size:17px}
+.blocks .bd{color:var(--mut);font-size:14px}
+.note{font-size:14px;color:var(--mut);margin:10px 0 0}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.foot{font-size:14px;color:var(--mut)}
+/* game */
+.gtitle{font-size:clamp(26px,3.4vw,36px);line-height:1.1;letter-spacing:-.02em;margin:0 0 6px}
+.lvls{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:18px 0 24px}
+.lvl{text-align:left;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;padding:14px 16px;cursor:pointer;font:inherit;display:grid;gap:4px;align-content:start}
+.lvl:hover{border-color:var(--blue);box-shadow:0 0 0 3px color-mix(in srgb,var(--blue) 14%,transparent)}
+.lvl .ln{font:700 14px "IBM Plex Mono",monospace;color:var(--blue)}
+.lvl b{font-size:19px}
+.lvl .ld{font-size:14px;color:var(--mut)}
+.lvl .lb{font-size:14px;margin-top:6px;display:flex;justify-content:space-between;gap:8px}
+.lvl .lb span{white-space:nowrap}
+.rules{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:22px}
+.rules h3{margin:0 0 8px;font-size:17px}
+.rules ul{margin:0;padding-left:1.1em;display:grid;gap:4px;font-size:15px}
+.rules table td,.rules table th{text-align:left;font:15px "Schibsted Grotesk",sans-serif}
+.rules table td.n{text-align:right;font-family:"IBM Plex Mono",monospace;white-space:nowrap}
+.hud{position:relative;display:grid;grid-template-columns:auto repeat(3,minmax(0,1fr)) auto;gap:8px 18px;align-items:center;background:var(--blue);color:var(--bg);border-radius:14px;padding:12px 18px 18px;margin-bottom:18px;overflow:hidden}
+.hud .k{font-size:13px;opacity:.85;display:block}
+.hud .v{font:600 22px/1.1 "IBM Plex Mono",monospace;white-space:nowrap}
+.hud .clock{font:600 clamp(30px,4vw,40px)/1 "IBM Plex Mono",monospace}
+.hud.late .clock{color:#ffd0d0;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.55}}
+.hud .tb{position:absolute;left:0;bottom:0;height:6px;background:color-mix(in srgb,var(--bg) 80%,transparent);transition:width .2s linear}
+.hud .btn{background:transparent;color:var(--bg);border-color:color-mix(in srgb,var(--bg) 50%,transparent)}
+.pop{position:absolute;font:700 22px "IBM Plex Mono",monospace;pointer-events:none;animation:pop 1.1s ease-out forwards}
+@keyframes pop{from{transform:translateY(6px);opacity:1}to{transform:translateY(-26px);opacity:0}}
+.garea{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:22px;align-items:start}
+.gtype{font-size:14px;font-weight:700;color:var(--blue);margin:0}
+.gq{font-size:22px;line-height:1.25;margin:4px 0 12px;letter-spacing:-.01em}
+.opts2{display:grid;gap:8px}
+.opt{text-align:left;font:600 19px/1.5 "Schibsted Grotesk",sans-serif;padding:8px 14px;min-height:48px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;overflow-wrap:anywhere}
+.opt:hover{border-color:var(--blue)}
+.opt.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--card))}
+.opt.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,var(--card))}
+.msg{min-height:3.2em;margin:14px 0 0;font-size:15px}
+.msg b{display:block;font-size:17px}
+.msg.good b{color:var(--ok)}.msg.bad b{color:var(--bad)}
+.msg span{color:var(--mut)}
+.mini td,.mini th{padding:2px 6px;font-size:14px}
+.ublk{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:6px}
+.ublk li{display:flex;align-items:center;gap:10px;background:var(--soft);border-radius:9px;padding:4px 6px 4px 10px;font-size:17px;font-weight:600}
+.ublk li .sw{width:14px;height:14px;border-radius:4px;flex:none}
+.ublk li button{margin-left:auto;min-height:34px;min-width:34px;border:0;background:none;color:var(--mut);font-size:20px;cursor:pointer;border-radius:8px}
+.ublk li button:hover{color:var(--bad)}
+.endc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:center}
+.score{font:700 clamp(56px,9vw,92px)/1 "IBM Plex Mono",monospace;color:var(--blue)}
+.rank{font-size:24px;font-weight:700;margin:6px 0}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(8em,1fr));gap:10px}
+.stats div{background:var(--soft);border-radius:12px;padding:10px 14px}
+.stats b{display:block;font:600 24px "IBM Plex Mono",monospace}
+.stats span{font-size:14px;color:var(--mut)}
+@media(max-width:760px){.main,body[data-mode="2"] .main{grid-template-columns:minmax(0,1fr);grid-template-areas:"tt" "kv" "eq"}body[data-mode="2"] .main{grid-template-areas:"kv" "eq" "tt"}.panel{padding:14px 12px}.garea,.rules,.endc{grid-template-columns:minmax(0,1fr)}.hud{grid-template-columns:repeat(3,minmax(0,1fr)) auto}.hud .tc{grid-column:1/-1}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:4px 4px}.blocks li{grid-template-columns:14px minmax(0,1fr)}.blocks .bd{grid-column:2}.hud .v{font-size:18px}}
+@media(prefers-reduced-motion:reduce){.gp rect,.hud .tb{transition:none}.pop{animation:none;opacity:0}.hud.late .clock{animation:none}}
+.library-back{display:inline-block;margin:0 0 8px;color:var(--blue);font-size:14px;font-weight:600;text-decoration:none}.library-back:hover{text-decoration:underline}
+</style>
+</head>
+<body data-mode="1">
+<header class="band top">
+<div class="wrap">
+<a class="library-back" href="index.html">← Interaktive Bibliothek · Klasse 12</a>
+<div class="head"><h1>KV-Diagramm</h1><nav class="tabs" id="tabs"><button data-tab="sim">Simulation</button><button data-tab="spiel">Übungsspiel</button></nav></div>
+<p class="lead" id="lead">Funktionstabelle und Karnaugh-Veitch-Diagramm im Wechsel: Werte eintragen, die Blöcke entstehen sofort, die Kurzform wird in derselben Farbe abgelesen.</p>
+<div id="simctl">
+<div class="bar">
+<div class="ctl"><span>Eingangsvariablen</span><div class="seg" id="sn"><button data-n="2">2</button><button data-n="3">3</button><button data-n="4">4</button></div></div>
+<div class="ctl"><span>Richtung</span><div class="seg" id="sm"><button data-mode="1">Tabelle → KV</button><button data-mode="2">KV → Tabelle</button></div></div>
+<div class="ctl"><span>Funktion</span><div class="row"><button class="btn" id="rnd">Zufall</button><button class="btn" id="clr">Alles 0</button><button class="btn" id="und">Rückgängig</button></div></div>
+</div>
+<div class="opts">
+<label><input type="checkbox" id="oG" checked> Blöcke und Kurzform zeigen</label>
+<label><input type="checkbox" id="oC" checked> Terme in Blockfarbe</label>
+<label><input type="checkbox" id="oT" checked> Minterme in den Feldern</label>
+<label><input type="checkbox" id="oI"> Feldnummern</label>
+<label><input type="checkbox" id="oX"> Don't-Care (X) erlauben</label>
+<label>Schreibweise <select id="oN"><option value="log">∧ und ∨</option><option value="alg">· und +</option></select></label>
+</div>
+</div>
+</div>
+</header>
+
+<main class="band" id="sim">
+<div class="wrap main">
+<section class="panel p-tt" id="ptt"><div class="ph"><h2>Funktionstabelle</h2><span class="tag" id="ttag"></span><span class="hint" id="thint"></span></div><div class="ttw" id="tt"></div></section>
+<section class="panel p-kv" id="pkv"><div class="ph"><h2>KV-Diagramm</h2><span class="tag" id="ktag"></span><span class="hint" id="khint"></span></div><div id="kv" class="kvb"></div></section>
+<section class="panel p-eq"><div class="eqs" id="eq"></div></section>
+</div>
+<p class="wrap foot">Beim Start ist eine Beispielfunktion eingetragen. Nachbarfelder im KV-Diagramm unterscheiden sich in genau einer Variablen; Ränder sind miteinander benachbart.</p>
+</main>
+
+<main class="band" id="game" hidden>
+<div class="wrap">
+<div id="gstart">
+<h2 class="gtitle">5 Minuten, so viele Punkte wie möglich</h2>
+<p class="lead">Wähle ein Level. Die Aufgaben kommen ohne Pause nacheinander: Werte übertragen, Blöcke bilden, Terme ablesen. Schnell und fehlerfrei bringt am meisten.</p>
+<div class="lvls" id="lvls"></div>
+<div class="rules">
+<div><h3>So zählen die Punkte</h3>
+<ul>
+<li><b>Punkte = Basis × Levelfaktor × Zeitfaktor × Kombo</b></li>
+<li>Zeitfaktor: 2,0 bei sofortiger Lösung, 1,0 genau in der Richtzeit, mindestens 0,5.</li>
+<li>Kombo: jede fehlerfreie Aufgabe in Folge bringt +0,1 (bis ×2,0). Ein Fehler setzt sie zurück.</li>
+<li>Alle Einsen abgedeckt, aber nicht minimal: Qualitätsfaktor = ½ × optimale Blockzahl ÷ deine Blockzahl (mindestens 0,1). Die optimale Lösung wird kurz gezeigt.</li>
+<li>Abzug: ungültiger Block −10, falsch übertragen −15, falsche Antwort −20.</li>
+<li>Überspringen kostet nichts außer der Kombo.</li>
+</ul></div>
+<div><h3>Aufgabentypen</h3>
+<table><thead><tr><th>Aufgabe</th><th>Basis</th><th>Richtzeit</th></tr></thead><tbody>
+<tr><td>Übertragen: Tabelle ins KV</td><td class="n">40</td><td class="n">10–15 s</td></tr>
+<tr><td>Term zum Block ablesen</td><td class="n">30</td><td class="n">8 s</td></tr>
+<tr><td>Blöcke bilden</td><td class="n">30 + 25 je Block</td><td class="n">6 s + 7 s je Block</td></tr>
+<tr><td>Minimale Form wählen</td><td class="n">70</td><td class="n">18 s</td></tr>
+</tbody></table>
+<p class="note">Tasten: Enter setzt den markierten Block, Esc leert die Auswahl.</p></div>
+</div>
+</div>
+
+<div id="gplay" hidden>
+<div class="hud" id="ghud">
+<div class="tc"><span class="k">Restzeit</span><span class="clock" id="gtime">5:00</span></div>
+<div><span class="k">Punkte</span><span class="v" id="gscore">0</span></div>
+<div><span class="k">Kombo</span><span class="v" id="gcombo">×1,0</span></div>
+<div><span class="k">Gelöst</span><span class="v" id="gsolved">0</span></div>
+<button class="btn" id="gquit">Beenden</button>
+<div class="tb" id="gbar"></div>
+</div>
+<div class="garea">
+<section class="panel"><div id="gkv" class="kvb"></div></section>
+<section class="panel"><p class="gtype" id="gtype"></p><h3 class="gq" id="gq"></h3><div id="gside"></div><div class="msg" id="gmsg" aria-live="polite"></div></section>
+</div>
+</div>
+
+<div id="gend" hidden>
+<div class="endc">
+<div><p class="gtype" id="elvl"></p><div class="score" id="escore">0</div><p class="rank" id="erank"></p><p class="note" id="ebest"></p>
+<div class="row" style="margin-top:16px"><button class="btn pri" id="eagain">Nochmal</button><button class="btn" id="elevels">Anderes Level</button></div></div>
+<div class="stats" id="estats"></div>
+</div>
+</div>
+</div>
+</main>
+
+<script>
+{
+const V=['A','B','C','D'];
+const PAL=['#e5383b','#1c7ed6','#2b9348','#f08c00','#9c36b5','#0c9aa0','#d6336c','#7c8a00'];
+const EX={2:[1,2,3],3:[0,2,4,5,6],4:[0,2,4,5,7,8,10,12,13,15]};
+const $=id=>document.getElementById(id);
+const pc=x=>{let c=0;while(x){c+=x&1;x>>=1}return c};
+const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=ri(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
+const de=x=>String(x).replace('.',',');
+let st={n:4,mode:1,vals:[],showG:true,colT:true,idx:false,terms:true,dc:false,not:'log'};
+let undo=[],R=null;
+function ex(n){const v=Array(1<<n).fill(0);EX[n].forEach(m=>v[m]=1);return v}
+try{const s=JSON.parse(localStorage.getItem('kv-sim2')||'null');if(s&&s.vals&&s.vals.length===1<<s.n)st=Object.assign(st,s)}catch(e){}
+if(st.vals.length!==1<<st.n)st.vals=ex(st.n);
+function save(){try{localStorage.setItem('kv-sim2',JSON.stringify(st))}catch(e){}}
+
+/* ---------- logic ---------- */
+function cubeC(mask,val,n){let c=0;for(let m=0;m<(1<<n);m++)if((m&mask)===val)c|=1<<m;return c}
+function combos(N,k,cb){const a=[];const go=s=>{if(a.length===k){cb(a.slice());return}for(let i=s;i<N;i++){a.push(i);go(i+1);a.pop()}};go(0)}
+function minimize(n,vals){
+  const N=1<<n;let ones=0;
+  vals.forEach((v,m)=>{if(v===1)ones|=1<<m});
+  if(!ones)return{groups:[],alts:1,ones};
+  const cubes=new Map();
+  for(let mask=0;mask<N;mask++)for(let val=0;val<N;val++){
+    if(val&~mask)continue;let c=0,ok=true;
+    for(let m=0;m<N;m++)if((m&mask)===val){if(vals[m]===0){ok=false;break}c|=1<<m}
+    if(ok)cubes.set(mask*32+val,{mask,val,c});
+  }
+  const primes=[...cubes.values()].filter(q=>{for(let b=0;b<n;b++){const bit=1<<b;if((q.mask&bit)&&cubes.has((q.mask&~bit)*32+(q.val&~bit)))return false}return true}).filter(q=>q.c&ones);
+  let ch=[];
+  for(let m=0;m<N;m++)if(ones>>m&1){const cs=primes.filter(q=>q.c>>m&1);if(cs.length===1&&!ch.includes(cs[0]))ch.push(cs[0])}
+  let rest=ones;ch.forEach(q=>rest&=~q.c);
+  let alts=1;
+  if(rest){
+    const cand=primes.filter(q=>!ch.includes(q)&&(q.c&rest));
+    let best=null,bc=1e9;
+    for(let k=1;k<=cand.length&&!best;k++)combos(cand.length,k,ix=>{let c=0,cost=0;for(const i of ix){c|=cand[i].c;cost+=pc(cand[i].mask)}if((c&rest)===rest){if(cost<bc){bc=cost;best=ix.map(i=>cand[i]);alts=1}else if(cost===bc)alts++}});
+    ch=ch.concat(best);
+  }
+  const low=c=>{let i=0;while(!(c>>i&1))i++;return i};
+  ch=ch.map(q=>({...q}));
+  ch.sort((a,b)=>pc(b.c)-pc(a.c)||low(a.c)-low(b.c));
+  ch.forEach((q,i)=>q.col=PAL[i%PAL.length]);
+  return{groups:ch,alts,ones};
+}
+function lits(q,n){const a=[];for(let i=0;i<n;i++){const b=1<<(n-1-i);if(q.mask&b)a.push({v:V[i],neg:!(q.val&b)})}return a}
+function termH(q,wrap,n=st.n){const a=lits(q,n);if(!a.length)return'1';const L=a.map(x=>x.neg?`<span class="ov">${x.v}</span>`:x.v);
+  if(st.not==='log'){const s=L.join('<span class="op">∧</span>');return a.length>1&&wrap?'('+s+')':s}return L.join('<span class="op">·</span>')}
+function termT(q,wrap,n=st.n){const a=lits(q,n);if(!a.length)return'1';const L=a.map(x=>x.v+(x.neg?'̅':''));
+  if(st.not==='log'){const s=L.join(' ∧ ');return a.length>1&&wrap?'('+s+')':s}return L.join('·')}
+const OR=()=>st.not==='log'?'∨':'+';
+const exprH=(qs,n)=>qs.length?qs.map(q=>termH(q,true,n)).join(`<span class="op">${OR()}</span>`):'0';
+
+/* ---------- KV drawing (Veitch-Layout: Spalten A/C, Zeilen B/D) ---------- */
+const VC=[['var(--a1)','var(--a0)'],['var(--b1)','var(--b0)'],['var(--c1)','var(--c0)'],['var(--d1)','var(--d0)']];
+function layout(n){const p=[1,1,0,0],q=[0,1,1,0];
+  if(n===2)return{cv:[{v:0,b:[1,0]}],rv:[{v:1,b:[1,0]}],nc:2,nr:2};
+  if(n===3)return{cv:[{v:0,b:p},{v:2,b:q}],rv:[{v:1,b:[1,0]}],nc:4,nr:2};
+  return{cv:[{v:0,b:p},{v:2,b:q}],rv:[{v:1,b:p},{v:3,b:q}],nc:4,nr:4}}
+function cellM(Lo,r,c,n){let m=0;Lo.cv.forEach(x=>{if(x.b[c])m|=1<<(n-1-x.v)});Lo.rv.forEach(x=>{if(x.b[r])m|=1<<(n-1-x.v)});return m}
+function posMap(n){const Lo=layout(n),p={};for(let r=0;r<Lo.nr;r++)for(let c=0;c<Lo.nc;c++)p[cellM(Lo,r,c,n)]={r,c};return p}
+function segs(set,N){const s=[...set].sort((a,b)=>a-b);if(s.length===N)return[{a:0,b:N-1,lo:0,hi:0}];
+  const runs=[];let a=s[0],p=s[0];for(let i=1;i<s.length;i++){if(s[i]===p+1)p=s[i];else{runs.push({a,b:p});a=p=s[i]}}runs.push({a,b:p});
+  const w=runs.length>1&&runs[0].a===0&&runs[runs.length-1].b===N-1;
+  return runs.map((r,i)=>({...r,lo:w&&i===0?1:0,hi:w&&i===runs.length-1?1:0}))}
+function rcSets(q,n,pos){const rs=new Set(),cl=new Set();for(let m=0;m<(1<<n);m++)if(q.c>>m&1){rs.add(pos[m].r);cl.add(pos[m].c)}return{rs,cl}}
+function runsOf(b){const r=[];let a=0;for(let i=1;i<=b.length;i++)if(i===b.length||b[i]!==b[a]){r.push({a,b:i-1,v:b[a]});a=i}return r}
+/* Buchstabe mit Negationsstrich darüber */
+function letter(x,y,ch,neg,col,cls,size){let s=`<text class="${cls}" x="${x}" y="${y}" text-anchor="middle" style="fill:${col}">${ch}</text>`;
+  if(neg){const w=size*.5;s+=`<line x1="${x-w/2}" x2="${x+w/2}" y1="${y-size*.84}" y2="${y-size*.84}" stroke="${col}" stroke-width="${size>15?1.8:1.3}"/>`}return s}
+function termSVG(cx,y,m,n){const cw=8.6,x0=cx-n*cw/2;let s='';for(let i=0;i<n;i++){const neg=!(m>>(n-1-i)&1);s+=letter(x0+i*cw+cw/2,y,V[i],neg,'var(--ink)','mt',14)}return s}
+function kvSVG(o){
+  const n=o.n,Lo=layout(n),cols=Lo.nc,rows=Lo.nr,cs=74,L=54,T=56,id=o.id||'k',gw=cols*cs,gh=rows*cs;
+  const W=L+gw+(Lo.rv.length>1?54:18),H=T+gh+(Lo.cv.length>1?54:18),sel=o.sel||new Set(),bad=o.bad||new Set();
+  const pos={};let tx='';let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="KV-Diagramm"><defs><clipPath id="${id}c"><rect x="${L}" y="${T}" width="${gw}" height="${gh}"/></clipPath></defs>`;
+  const bar=(vr,side)=>runsOf(vr.b).forEach(r=>{const col=VC[vr.v][r.v?0:1],neg=!r.v;
+    if(side==='t'||side==='b'){const x0=L+r.a*cs+4,x1=L+(r.b+1)*cs-4,y=side==='t'?T-12:T+gh+12,ly=side==='t'?T-24:T+gh+42;
+      s+=`<line x1="${x0}" x2="${x1}" y1="${y}" y2="${y}" stroke="${col}" stroke-width="7"/>`+letter((x0+x1)/2,ly,V[vr.v],neg,col,'vn',18)}
+    else{const y0=T+r.a*cs+4,y1=T+(r.b+1)*cs-4,x=side==='l'?L-12:L+gw+12,lx=side==='l'?L-34:L+gw+34;
+      s+=`<line x1="${x}" x2="${x}" y1="${y0}" y2="${y1}" stroke="${col}" stroke-width="7"/>`+letter(lx,(y0+y1)/2+7,V[vr.v],neg,col,'vn',18)}});
+  bar(Lo.cv[0],'t');if(Lo.cv[1])bar(Lo.cv[1],'b');bar(Lo.rv[0],'l');if(Lo.rv[1])bar(Lo.rv[1],'r');
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const m=cellM(Lo,r,c,n),v=o.vals[m],x=L+c*cs,y=T+r*cs;pos[m]={r,c};
+    const cl=[o.edit?'edit':'',sel.has(m)?'sel':'',bad.has(m)?'bad':''].join(' ').trim();
+    s+=`<g data-m="${m}"${cl?` class="${cl}"`:''}${o.edit?` tabindex="0" role="button" aria-label="Feld, Wert ${v===2?'X':v}"`:''}><rect class="cell" x="${x}" y="${y}" width="${cs}" height="${cs}"/>`;
+    if(o.terms)tx+=termSVG(x+cs/2,y+22,m,n);
+    if(o.idx)tx+=`<text class="ix" x="${x+5}" y="${y+cs-6}">${m}</text>`;
+    if(!(o.hide0&&v===0))tx+=`<text class="${v===1?'v1':v===2?'vx':'v0'}" x="${x+cs/2}" y="${o.terms?y+cs-14:y+cs/2+9}" text-anchor="middle">${v===2?'X':v}</text>`;
+    s+='</g>'}
+  s+=`<rect class="frame" x="${L}" y="${T}" width="${gw}" height="${gh}"/>`;
+  if(o.groups&&o.groups.length){s+=`<g clip-path="url(#${id}c)">`;
+    o.groups.forEach((q,i)=>{const{rs,cl}=rcSets(q,n,pos),ins=6+(i%4)*5;s+=`<g class="gp" data-g="${i}">`;
+      segs(rs,rows).forEach(ry=>segs(cl,cols).forEach(cx=>{
+        const x0=cx.lo?L-cs:L+cx.a*cs+ins,x1=cx.hi?L+gw+cs:L+(cx.b+1)*cs-ins,y0=ry.lo?T-cs:T+ry.a*cs+ins,y1=ry.hi?T+gh+cs:T+(ry.b+1)*cs-ins;
+        s+=`<rect x="${x0}" y="${y0}" width="${x1-x0}" height="${y1-y0}" rx="16" fill="${q.col}" stroke="${q.col}"/>`}));
+      s+=`</g>`});s+=`</g>`}
+  return s+`<g style="pointer-events:none">${tx}</g></svg>`;
+}
+
+/* ---------- simulation ---------- */
+function ttHTML(){
+  const n=st.n,N=1<<n,edit=st.mode===1;
+  let o=`<table><thead><tr><th>Nr.</th>${V.slice(0,n).map(v=>`<th>${v}</th>`).join('')}<th class="f">f</th>${st.showG?'<th>Blöcke</th>':''}</tr></thead><tbody>`;
+  for(let m=0;m<N;m++){const v=st.vals[m],s=v===2?'X':v,cls=v===1?'fv':v===2?'x':'z';
+    o+=`<tr data-m="${m}"><td class="ix">${m}</td>${V.slice(0,n).map((_,i)=>`<td>${m>>(n-1-i)&1}</td>`).join('')}<td class="f">${edit?`<button class="fb ${cls}" data-set="${m}" aria-label="f für Zeile ${m}: ${s}">${s}</button>`:`<span class="${cls}">${s}</span>`}</td>`;
+    if(st.showG)o+=`<td><span class="dots">${R.groups.map((q,i)=>q.c>>m&1?`<span class="dot" data-g="${i}" style="background:${q.col}"></span>`:'').join('')}</span></td>`;
+    o+='</tr>'}
+  return o+'</tbody></table>';
+}
+function eqHTML(){
+  const n=st.n,N=1<<n,mins=[],dcs=[];st.vals.forEach((v,m)=>{if(v===1)mins.push(m);if(v===2)dcs.push(m)});
+  const args=V.slice(0,n).join(','),or=`<span class="op">${OR()}</span>`;
+  let o=`<h3>Vollständige DNF (Minterme)</h3>`;
+  o+=`<p class="f">f = ${mins.length?mins.map(m=>`<span class="t" data-m="${m}">${termH({mask:N-1,val:m},true)}</span>`).join(or):'0'}</p>`;
+  o+=`<p class="sm">f(${args}) = Σm(${mins.join(', ')||'–'})${dcs.length?` + Σd(${dcs.join(', ')})`:''}</p>`;
+  o+=`<h3>Minimierte Form (DMF) aus den Blöcken</h3>`;
+  if(!st.showG)return o+`<p class="note">Blöcke ausgeblendet. Bilde die Blöcke selbst und blende die Lösung danach wieder ein.</p>`;
+  if(!mins.length)return o+`<p class="f big">f = 0</p><p class="note">Keine Einsen eingetragen, also gibt es keinen Block.</p>`;
+  const terms=R.groups.map((q,i)=>`<span class="t" data-g="${i}"${st.colT?` style="color:${q.col}"`:''}>${termH(q,true)}</span>`);
+  o+=`<div class="row"><p class="f big">f = ${terms.join(or)}</p><button class="btn" id="cp">Kopieren</button></div>`;
+  o+=`<ul class="blocks">`+R.groups.map((q,i)=>{const sz=pc(q.c),cells=[];for(let m=0;m<N;m++)if(q.c>>m&1)cells.push(m);
+    const gone=V.slice(0,n).filter((_,k)=>!(q.mask>>(n-1-k)&1));
+    return`<li data-g="${i}"><span class="sw" style="background:${q.col}"></span><span class="bt"${st.colT?` style="color:${q.col}"`:''}>${termH(q,false)}</span><span class="bd">${sz===1?'Einzelfeld':sz+'er-Block'}: m${cells.join(', m')}${gone.length?' · entfällt: '+gone.join(', '):' · keine Vereinfachung'}</span></li>`}).join('')+`</ul>`;
+  const lf=mins.length*n,lm=R.groups.reduce((s,q)=>s+pc(q.mask),0);
+  o+=`<p class="note">Literale: ${lf} in der vollständigen DNF, ${lm} in der minimierten Form.${R.alts>1?` Es gibt ${R.alts} gleichwertige Minimallösungen, gezeigt ist eine davon.`:''}${dcs.length?' X-Felder werden nur in Blöcke einbezogen, wenn der Block dadurch größer wird.':''}</p>`;
+  return o;
+}
+function render(){
+  R=minimize(st.n,st.vals);
+  document.body.dataset.mode=st.mode;
+  document.querySelectorAll('#sn button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.n===st.n));
+  document.querySelectorAll('#sm button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.mode===st.mode));
+  $('oG').checked=st.showG;$('oC').checked=st.colT;$('oI').checked=st.idx;$('oT').checked=st.terms;$('oX').checked=st.dc;$('oN').value=st.not;$('und').disabled=!undo.length;
+  const m1=st.mode===1,cyc=st.dc?'0 → 1 → X':'0 und 1';
+  $('ptt').classList.toggle('in',m1);$('pkv').classList.toggle('in',!m1);
+  $('ttag').textContent=m1?'Eingabe':'Ergebnis';$('ktag').textContent=m1?'Ergebnis':'Eingabe';
+  $('thint').textContent=m1?`Klicke in Spalte f, um ${cyc} umzuschalten.`:'';
+  $('khint').textContent=m1?'':`Klicke auf ein Feld, um ${cyc} umzuschalten.`;
+  $('kv').innerHTML=kvSVG({n:st.n,vals:st.vals,groups:st.showG?R.groups:[],edit:!m1,idx:st.idx,terms:st.terms,id:'k'});
+  $('tt').innerHTML=ttHTML();$('eq').innerHTML=eqHTML();
+  save();
+}
+function change(fn){undo.push(st.vals.slice());if(undo.length>60)undo.shift();fn();render()}
+function cycle(m){change(()=>{const v=st.vals[m];st.vals[m]=v===0?1:v===1&&st.dc?2:0})}
+$('sn').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||+b.dataset.n===st.n)return;st.n=+b.dataset.n;st.vals=ex(st.n);undo=[];render()});
+$('sm').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.mode=+b.dataset.mode;render()});
+$('rnd').onclick=()=>change(()=>{st.vals=st.vals.map(()=>{const r=Math.random();return st.dc&&r<.12?2:r<.5?1:0})});
+$('clr').onclick=()=>change(()=>{st.vals=st.vals.map(()=>0)});
+$('und').onclick=()=>{if(undo.length){st.vals=undo.pop();render()}};
+$('oG').onchange=e=>{st.showG=e.target.checked;render()};
+$('oC').onchange=e=>{st.colT=e.target.checked;render()};
+$('oI').onchange=e=>{st.idx=e.target.checked;render()};
+$('oT').onchange=e=>{st.terms=e.target.checked;render()};
+$('oN').onchange=e=>{st.not=e.target.value;render();if(G&&T)drawTask()};
+$('oX').onchange=e=>{st.dc=e.target.checked;if(!st.dc&&st.vals.includes(2))change(()=>{st.vals=st.vals.map(v=>v===2?0:v)});else render()};
+
+/* ---------- game ---------- */
+const GT=300;
+const LV=[
+  {name:'Einstieg',n:2,mult:1,types:['copy','term','blocks'],g:[1,2],desc:'2 Variablen. Übertragen, ablesen, erste Blöcke.'},
+  {name:'Drei Variablen',n:3,mult:1.5,types:['copy','term','blocks','blocks'],g:[2,3],desc:'2×4-Diagramm, Blöcke auch über den Rand.'},
+  {name:'Vier Variablen',n:4,mult:2,types:['term','blocks','blocks'],g:[2,3],desc:'4×4-Diagramm mit 2er-, 4er- und 8er-Blöcken.'},
+  {name:'Über den Rand',n:4,mult:2.5,types:['blocks','blocks','dmf'],g:[2,4],wrap:true,desc:'Jede Aufgabe braucht mindestens einen Randblock.'},
+  {name:'Profi mit X',n:4,mult:3,types:['blocks','dmf','dmf'],g:[3,4],dc:true,desc:"Don't-Cares geschickt mitnutzen, mehr Blöcke."}
+];
+const TL={copy:'Übertragen',term:'Term ablesen',blocks:'Blöcke bilden',dmf:'Minimale Form wählen'};
+let best={};try{best=JSON.parse(localStorage.getItem('kv-best')||'{}')||{}}catch(e){}
+let G=null,T=null;
+function rcube(n){const N=1<<n,f=n===2?ri(0,1):n===3?pick([1,1,2]):pick([1,2,2,3]);const bits=shuf([...Array(n).keys()]).slice(0,f);let fr=0;bits.forEach(b=>fr|=1<<b);const mask=(N-1)&~fr;return{mask,val:ri(0,N-1)&mask}}
+function hasWrap(n,gs){const p=posMap(n),Lo=layout(n);return gs.some(q=>{const{rs,cl}=rcSets(q,n,p);return segs(rs,Lo.nr).some(s=>s.lo)||segs(cl,Lo.nc).some(s=>s.lo)})}
+function genFunc(lv){
+  const n=lv.n,N=1<<n;let last=null;
+  for(let t=0;t<400;t++){
+    const v=Array(N).fill(0),k=ri(lv.g[0],lv.g[1]);
+    for(let i=0;i<k;i++){const q=rcube(n);for(let m=0;m<N;m++)if((m&q.mask)===q.val)v[m]=1}
+    if(n>2&&Math.random()<.3)v[ri(0,N-1)]=1;
+    const ones=v.filter(x=>x).length;if(ones<1||ones>N-2)continue;
+    if(lv.dc){const z=shuf(v.map((x,m)=>x?-1:m).filter(m=>m>=0)).slice(0,ri(2,3));z.forEach(m=>v[m]=2)}
+    const r=minimize(n,v);last={vals:v,r};
+    if(r.groups.length<lv.g[0]||r.groups.length>lv.g[1]+1)continue;
+    if(lv.wrap&&!hasWrap(n,r.groups))continue;
+    if(lv.dc&&!r.groups.some(q=>v.some((x,m)=>x===2&&(q.c>>m&1))))continue;
+    return last}
+  return last;
+}
+function mutTerm(q,n){const fx=[],fr=[];for(let b=0;b<n;b++)((q.mask>>b)&1?fx:fr).push(1<<b);
+  const ops=[];if(fx.length)ops.push('flip','flip');if(fx.length>1)ops.push('drop');if(fr.length)ops.push('add');if(fx.length&&fr.length)ops.push('move');
+  const op=pick(ops);let{mask,val}=q;
+  if(op==='flip')val^=pick(fx);
+  if(op==='drop'){const b=pick(fx);mask&=~b;val&=~b}
+  if(op==='add'){const b=pick(fr);mask|=b;if(Math.random()<.5)val|=b}
+  if(op==='move'){const b=pick(fx),d=pick(fr),on=val&b;mask=(mask&~b)|d;val=(val&~b)|(on?d:0)}
+  return{mask,val,c:cubeC(mask,val,n)}}
+const key=qs=>qs.map(q=>q.mask*32+q.val).sort((a,b)=>a-b).join(',');
+function isMinimalSol(qs,vals,opt){let c=0;qs.forEach(q=>c|=q.c);
+  for(let m=0;m<vals.length;m++){if(vals[m]===1&&!(c>>m&1))return false;if(vals[m]===0&&(c>>m&1))return false}
+  return qs.length<=opt.groups.length&&qs.reduce((s,q)=>s+pc(q.mask),0)<=opt.groups.reduce((s,q)=>s+pc(q.mask),0)}
+function view(v){$('gstart').hidden=v!=='start';$('gplay').hidden=v!=='play';$('gend').hidden=v!=='end'}
+function renderLevels(){$('lvls').innerHTML=LV.map((l,i)=>`<button class="lvl" data-l="${i}"><span class="ln">Level ${i+1}</span><b>${l.name}</b><span class="ld">${l.desc}</span><span class="lb"><span>Faktor ×${de(l.mult)}</span><span>Rekord ${best[i]||0}</span></span></button>`).join('')}
+const fmt=s=>{s=Math.ceil(s);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+function hud(){$('gscore').textContent=G.score;$('gcombo').textContent='×'+de((1+.1*Math.min(G.streak,10)).toFixed(1));$('gsolved').textContent=G.solved}
+function left(){return Math.max(0,GT-(Date.now()-G.t0)/1000)}
+function tick(){if(!G)return;const s=left();$('gtime').textContent=fmt(s);$('gbar').style.width=(s/GT*100)+'%';$('ghud').classList.toggle('late',s<30);if(s<=0)endGame()}
+function startGame(l){stopGame();G={l,lv:LV[l],score:0,streak:0,maxStreak:0,solved:0,perfect:0,errors:0,skips:0,t0:Date.now(),busy:false,last:null};view('play');hud();newTask();G.iv=setInterval(tick,200);tick()}
+function stopGame(){if(G){clearInterval(G.iv);clearTimeout(G.nt)}}
+function endGame(){if(!G)return;stopGame();const g=G;G=null;T=null;
+  const rec=g.score>(best[g.l]||0);if(rec){best[g.l]=g.score;try{localStorage.setItem('kv-best',JSON.stringify(best))}catch(e){}}
+  const per=g.score/g.lv.mult;
+  $('elvl').textContent=`Level ${g.l+1} · ${g.lv.name}`;$('escore').textContent=g.score;
+  $('erank').textContent=per<150?'KV-Neuling':per<400?'Blockbilder':per<800?'Term-Jäger':'Karnaugh-Meister';
+  $('ebest').textContent=rec&&g.score>0?'Neuer Rekord für dieses Level!':`Rekord in diesem Level: ${best[g.l]||0}`;
+  $('estats').innerHTML=[[g.solved,'Aufgaben gelöst'],[g.perfect,'davon perfekt'],[g.errors,'Fehler'],[g.maxStreak,'längste Kombo'],[g.skips,'übersprungen']].map(([v,k])=>`<div><b>${v}</b><span>${k}</span></div>`).join('');
+  $('eagain').dataset.l=g.l;view('end');renderLevels()}
+function newTask(){
+  const lv=G.lv,n=lv.n,N=1<<n;let type=pick(lv.types);if(type===G.last&&Math.random()<.5)type=pick(lv.types);G.last=type;
+  const f=genFunc(type==='copy'||type==='term'?{...lv,dc:false,wrap:false}:lv);
+  T={type,n,vals:f.vals,opt:f.r,t0:Date.now(),sel:new Set(),blocks:[],user:Array(N).fill(0),bad:new Set(),showOpt:false,ans:null};
+  if(type==='term'){const q=pick(f.r.groups);T.q={...q,col:PAL[1]};const o=[T.q];let g=0;
+    while(o.length<4&&g++<200){const d=mutTerm(q,n);if(d.mask&&!o.some(x=>x.mask===d.mask&&x.val===d.val))o.push(d)}
+    T.opts=shuf(o.map(x=>[x]))}
+  if(type==='dmf'){const c=f.r.groups,o=[c],seen=new Set([key(c)]);let g=0;
+    while(o.length<4&&g++<300){let d=c.map(q=>({...q}));const op=Math.random();
+      if(op<.55){const i=ri(0,d.length-1);d[i]=mutTerm(d[i],n)}else if(op<.8&&d.length>1)d.splice(ri(0,d.length-1),1);else{const i=ri(0,d.length-1),j=ri(0,d.length-1);d[i]=mutTerm(d[i],n);d[j]=mutTerm(d[j],n)}
+      d=d.filter(q=>q.mask||n===0);const k=key(d);if(!d.length||seen.has(k)||isMinimalSol(d,f.vals,f.r))continue;seen.add(k);o.push(d)}
+    T.opts=shuf(o)}
+  G.busy=false;$('gmsg').className='msg';$('gmsg').innerHTML='';drawTask();
+}
+function drawTask(){
+  if(!T)return;const n=T.n,N=1<<n,lv=G.lv;
+  $('gtype').textContent=`${TL[T.type]} · Level ${G.l+1}`;
+  const groups=T.type==='term'?[T.q]:T.type==='blocks'?(T.showOpt?T.opt.groups:T.blocks):T.type==='dmf'&&T.showOpt?T.opt.groups:[];
+  $('gkv').innerHTML=kvSVG({n,vals:T.type==='copy'?T.user:T.vals,groups,edit:(T.type==='copy'||T.type==='blocks')&&!G.busy,idx:false,terms:false,sel:T.sel,bad:T.bad,hide0:true,id:'g'});
+  let q='',s='';
+  if(T.type==='copy'){q='Trage die Funktion aus der Tabelle ins KV-Diagramm ein.';
+    s=`<div class="ttw"><table class="mini"><thead><tr>${V.slice(0,n).map(v=>`<th>${v}</th>`).join('')}<th class="f">f</th></tr></thead><tbody>${T.vals.map((v,m)=>`<tr>${V.slice(0,n).map((_,i)=>`<td>${m>>(n-1-i)&1}</td>`).join('')}<td class="f ${v?'fv':'z'}">${v}</td></tr>`).join('')}</tbody></table></div>
+    <div class="row" style="margin-top:12px"><button class="btn pri" id="gchk">Prüfen</button><button class="btn" id="gskip">Überspringen</button></div>`}
+  if(T.type==='term'){q='Welcher Term gehört zum markierten Block?'}
+  if(T.type==='dmf'){q='Welche Gleichung ist die minimale Form (DMF) dieses KV-Diagramms?'}
+  if(T.type==='term'||T.type==='dmf'){s=`<div class="opts2">${T.opts.map((o,i)=>`<button class="opt${T.ans!==null?(o===T.opts[T.ans.ok]?' right':i===T.ans.pick?' wrong':''):''}" data-o="${i}">${T.type==='term'?termH(o[0],false,n):'f = '+exprH(o,n)}</button>`).join('')}</div>
+    <div class="row" style="margin-top:12px"><button class="btn" id="gskip">Überspringen</button></div>`}
+  if(T.type==='blocks'){let cov=0;T.blocks.forEach(b=>cov|=b.c);const open=pc(T.opt.ones&~cov);
+    q='Markiere Felder zu einem Block und setze ihn. Decke alle Einsen mit möglichst wenigen, möglichst großen Blöcken ab.';
+    s=`<div class="row"><button class="btn pri" id="gset"${T.sel.size?'':' disabled'}>Block setzen (${T.sel.size})</button><button class="btn" id="gclr"${T.sel.size?'':' disabled'}>Auswahl leeren</button><button class="btn" id="gskip">Überspringen</button></div>
+    <p class="note">Noch ${open} ${open===1?'Eins':'Einsen'} offen${lv.dc?'. X-Felder darfst du mitnehmen.':'.'}</p>
+    <ul class="ublk">${T.blocks.map((b,i)=>`<li><span class="sw" style="background:${b.col}"></span><span style="color:${b.col}">${termH(b,false,n)}</span><button data-rm="${i}" aria-label="Block entfernen">×</button></li>`).join('')}</ul>
+    ${T.blocks.length?`<p class="sm">f = ${exprH(T.blocks,n)}</p>`:''}`}
+  $('gq').textContent=q;$('gside').innerHTML=s;
+}
+function msg(t,d,c){$('gmsg').className='msg '+c;$('gmsg').innerHTML=`<b>${t}</b>${d?`<span>${d}</span>`:''}`}
+function pop(p){const e=document.createElement('span');e.className='pop';e.textContent=(p>0?'+':'')+p;const r=$('gscore').getBoundingClientRect(),h=$('ghud').getBoundingClientRect();e.style.left=(r.left-h.left+r.width+8)+'px';e.style.top=(r.top-h.top-4)+'px';$('ghud').appendChild(e);setTimeout(()=>e.remove(),1200)}
+function award(base,par,q,extra){const t=(Date.now()-T.t0)/1000,tf=Math.round(Math.min(2,Math.max(.5,2-t/par))*10)/10,cb=1+.1*Math.min(G.streak,10);
+  const pts=Math.round(base*G.lv.mult*tf*cb*q);G.score+=pts;G.solved++;if(q===1){G.perfect++;G.streak++;G.maxStreak=Math.max(G.maxStreak,G.streak)}else G.streak=0;
+  msg(q===1?`Richtig! +${pts} Punkte`:`Abgedeckt, +${pts} Punkte`,`${extra?extra+' ':''}Basis ${base} × Level ${de(G.lv.mult)} × Zeit ${de(tf.toFixed(1))} (${de(t.toFixed(1))} s) × Kombo ${de(cb.toFixed(1))}${q<1?' × Qualität '+de(q.toFixed(2)):''}`,q===1?'good':'bad');pop(pts);hud()}
+function penalty(p,t,d){G.score=Math.max(0,G.score-p);G.errors++;G.streak=0;msg(`${t} −${p}`,d||'','bad');pop(-p);hud()}
+function next(ms){G.busy=true;drawTask();G.nt=setTimeout(()=>{if(G)newTask()},ms)}
+function checkBlock(s,n,vals){const N=1<<n;let a=N-1,o=0,c=0;s.forEach(m=>{a&=m;o|=m;c|=1<<m});
+  const fixed=(N-1)&~(a^o);
+  if(![1,2,4,8,16].includes(s.length))return{err:`${s.length} Felder: Ein Block hat 1, 2, 4, 8 oder 16 Felder.`};
+  if(1<<(n-pc(fixed))!==s.length)return{err:'Diese Felder bilden keinen Block. Nur ein Rechteck aus Nachbarfeldern zählt, auch über den Rand.'};
+  if(s.some(m=>vals[m]===0))return{err:'Im Block liegt ein leeres Feld (0).'};
+  if(!s.some(m=>vals[m]===1))return{err:'Der Block enthält keine 1.'};
+  return{mask:fixed,val:a&fixed,c}}
+function setBlock(){if(!T||G.busy||T.type!=='blocks'||!T.sel.size)return;
+  const v=checkBlock([...T.sel],T.n,T.vals);T.sel.clear();
+  if(v.err){penalty(10,'Ungültiger Block.',v.err);drawTask();return}
+  if(T.blocks.some(b=>b.c===v.c)){msg('Diesen Block hast du schon gesetzt.','','bad');drawTask();return}
+  T.blocks.push({...v,col:PAL[T.blocks.length%PAL.length]});$('gmsg').className='msg';$('gmsg').innerHTML='';
+  let cov=0;T.blocks.forEach(b=>cov|=b.c);
+  if((cov&T.opt.ones)===T.opt.ones){const og=T.opt.groups.length,ol=T.opt.groups.reduce((s,q)=>s+pc(q.mask),0),ul=T.blocks.reduce((s,q)=>s+pc(q.mask),0);
+    const base=30+25*og,par=6+7*og;
+    if(T.blocks.length<=og&&ul<=ol){award(base,par,1);next(1100)}
+    else{award(base,par,Math.max(.1,Math.round(50*og/T.blocks.length)/100),`Optimal sind ${og} ${og===1?'Block':'Blöcke'} mit ${ol} Literalen, du hast ${T.blocks.length} mit ${ul}. Blöcke so groß wie möglich wählen.`);T.showOpt=true;next(3200)}
+    return}
+  drawTask()}
+function choose(i){if(!T||G.busy)return;const ok=T.opts.findIndex(o=>T.type==='term'?o[0]===T.q:o===T.opt.groups);
+  T.ans={ok,pick:i};
+  if(i===ok){award(T.type==='term'?30:70,T.type==='term'?8:18,1);next(1100)}
+  else{penalty(20,'Leider falsch.','Die richtige Antwort ist grün markiert.');if(T.type==='dmf')T.showOpt=true;next(2600)}}
+function checkCopy(){if(!T||G.busy)return;T.bad=new Set();T.vals.forEach((v,m)=>{if(v!==T.user[m])T.bad.add(m)});
+  if(!T.bad.size){award(40,5+1.2*(1<<T.n),1);next(1000)}else{penalty(15,`${T.bad.size} ${T.bad.size===1?'Feld':'Felder'} falsch.`,'Die falschen Felder sind rot markiert.');drawTask()}}
+function skip(){if(!T||G.busy)return;G.streak=0;G.skips++;hud();msg('Übersprungen.','So hätte die Lösung ausgesehen.','bad');if(T.type==='copy')T.user=T.vals.slice();if(T.opts)T.ans={ok:T.opts.findIndex(o=>T.type==='term'?o[0]===T.q:o===T.opt.groups),pick:-1};T.showOpt=true;if(T.type==='blocks')T.blocks=[];next(1800)}
+$('lvls').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(b)startGame(+b.dataset.l)});
+$('gquit').onclick=()=>endGame();
+$('eagain').onclick=e=>startGame(+e.target.dataset.l);
+$('elevels').onclick=()=>view('start');
+function tab(t){const g=t==='spiel';if(!g&&G){stopGame();G=null;T=null}
+  document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===t));
+  $('sim').hidden=g;$('simctl').hidden=g;$('game').hidden=!g;
+  $('lead').textContent=g?'Übungsspiel mit 5 Levels: Löse in 5 Minuten so viele KV-Aufgaben wie möglich. Tempo und fehlerfreie Serien bringen Bonuspunkte.':'Funktionstabelle und Karnaugh-Veitch-Diagramm im Wechsel: Werte eintragen, die Blöcke entstehen sofort, die Kurzform wird in derselben Farbe abgelesen.';
+  if(g&&!G&&$('gend').hidden)view('start')}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;try{history.replaceState(null,'',b.dataset.tab==='spiel'?'#spiel':location.pathname+location.search)}catch(_){}tab(b.dataset.tab)});
+window.addEventListener('hashchange',()=>tab(location.hash==='#spiel'?'spiel':'sim'));
+
+/* ---------- shared events ---------- */
+function gameCell(m){if(!T||G.busy)return;
+  if(T.type==='copy'){T.user[m]=T.user[m]?0:1;T.bad.delete(m);drawTask()}
+  else if(T.type==='blocks'){T.sel.has(m)?T.sel.delete(m):T.sel.add(m);drawTask()}
+  const el=document.querySelector(`#gkv [data-m="${m}"]`);if(el&&document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#gkv'))el.focus()}
+document.addEventListener('keydown',e=>{
+  if(!$('game').hidden&&T){if(e.key==='Enter'&&!e.target.closest('#gkv [data-m]')&&T.type==='blocks'){e.preventDefault();setBlock();return}if(e.key==='Escape'&&T.type==='blocks'){T.sel.clear();drawTask();return}}
+  if((e.ctrlKey||e.metaKey)&&e.key==='z'&&undo.length&&$('game').hidden){e.preventDefault();st.vals=undo.pop();render()}
+  const g=e.target.closest&&e.target.closest('.kvb [data-m].edit');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();const m=+g.dataset.m;
+    if(g.closest('#gkv'))gameCell(m);else{cycle(m);const nd=document.querySelector(`#kv [data-m="${m}"]`);nd&&nd.focus()}}});
+document.addEventListener('click',e=>{
+  const fb=e.target.closest('[data-set]');if(fb){cycle(+fb.dataset.set);return}
+  const k=e.target.closest('#kv [data-m].edit');if(k){cycle(+k.dataset.m);return}
+  const gk=e.target.closest('#gkv [data-m].edit');if(gk){gameCell(+gk.dataset.m);return}
+  const op=e.target.closest('[data-o]');if(op){choose(+op.dataset.o);return}
+  const rm=e.target.closest('[data-rm]');if(rm&&T&&!G.busy){T.blocks.splice(+rm.dataset.rm,1);T.blocks.forEach((b,i)=>b.col=PAL[i%PAL.length]);drawTask();return}
+  const id=e.target.closest('button')?.id;
+  if(id==='gset')return setBlock();if(id==='gclr'){T.sel.clear();drawTask();return}if(id==='gskip')return skip();if(id==='gchk')return checkCopy();
+  if(e.target.id==='cp'){const N=1<<st.n,txt='f = '+(R.groups.map(q=>termT(q,true)).join(' '+OR()+' ')||'0')+'\nDNF: f = '+(st.vals.map((v,m)=>v===1?termT({mask:N-1,val:m},true):null).filter(Boolean).join(' '+OR()+' ')||'0');
+    const b=e.target;navigator.clipboard.writeText(txt).then(()=>{b.textContent='Kopiert';setTimeout(()=>b.textContent='Kopieren',1400)}).catch(()=>{b.textContent='Nicht möglich'})}});
+let hm=null,hg=null;
+document.addEventListener('mouseover',e=>{
+  const t=e.target.closest?e.target:null;if(!t)return;
+  const m=t.closest('#kv [data-m],#tt [data-m],#eq [data-m]')?.dataset.m??null;
+  if(m!==hm){document.querySelectorAll('.hl').forEach(x=>x.classList.remove('hl'));hm=m;if(m!==null)document.querySelectorAll(`#kv [data-m="${m}"],#tt tr[data-m="${m}"]`).forEach(x=>x.classList.add('hl'))}
+  const g=t.closest('#sim [data-g]')?.dataset.g??null;
+  if(g!==hg){document.querySelectorAll('.on').forEach(x=>x.classList.remove('on'));hg=g;if(g!==null)document.querySelectorAll(`#sim [data-g="${g}"]`).forEach(x=>x.classList.add('on'))}
+});
+renderLevels();render();tab(location.hash==='#spiel'?'spiel':'sim');
+}
+</script>
+</body>
+</html>

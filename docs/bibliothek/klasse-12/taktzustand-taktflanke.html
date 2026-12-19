@@ -51,4 +51,4 @@ $('exercise-help').onclick=()=>{$('exercise-hint').hidden=!$('exercise-hint').hi
 $('exercise-check').onclick=()=>{if(exercise===null)return;const x=exercises[exercise],ok=exerciseProgress===x.steps.length;$('exercise-result').textContent=ok?'✓ Labor bestanden – alle Schaltversuche durchgeführt.':'Noch nicht vollständig: '+exerciseProgress+' / '+x.steps.length+' Teilziele.';$('exercise-result').style.color=ok?'#137b47':'#9a570d';};
 
 load(0,true);showQuiz();exerciseUI();
-</script></body></html>
+</script><script src="profilab-switch.js?v=2"></script></body></html>
